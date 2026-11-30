@@ -23,7 +23,6 @@ public class KeyboardShortcutRecorder: NSView {
     @objc public var keyCode: Int = -1 {
         didSet {
             updateDisplay()
-            saveToUserDefaults()
         }
     }
 
@@ -31,7 +30,6 @@ public class KeyboardShortcutRecorder: NSView {
     @objc public var modifierFlags: UInt = 0 {
         didSet {
             updateDisplay()
-            saveToUserDefaults()
         }
     }
 
@@ -41,7 +39,6 @@ public class KeyboardShortcutRecorder: NSView {
     // MARK: - Private Properties
 
     private var isRecording = false
-    private var isLoading = false
     private var textField: NSTextField!
     private var clearButton: NSButton!
     nonisolated(unsafe) private var keyEventMonitor: Any?
@@ -433,35 +430,12 @@ public class KeyboardShortcutRecorder: NSView {
         }
     }
 
-    // MARK: - User Defaults
+    // MARK: - Display
 
-    private func saveToUserDefaults() {
-        guard !isLoading, let identifier = actionIdentifier else { return }
-
-        let defaults = UserDefaults.standard
-        defaults.set(keyCode, forKey: "\(identifier)\(kKeyCodePrefKeySuffix)")
-        defaults.set(Int(modifierFlags), forKey: "\(identifier)\(kModifiersPrefKeySuffix)")
-        defaults.synchronize()
-    }
-
-    @objc public func loadFromUserDefaults() {
-        guard let identifier = actionIdentifier else { return }
-
-        // displaying a shortcut must not write it back
-        isLoading = true
-        defer { isLoading = false }
-
-        let defaults = UserDefaults.standard
-        let savedKeyCode = defaults.integer(forKey: "\(identifier)\(kKeyCodePrefKeySuffix)")
-        let savedModifiers = defaults.integer(forKey: "\(identifier)\(kModifiersPrefKeySuffix)")
-
-        if Self.isShortcut(keyCode: savedKeyCode, modifiers: UInt(bitPattern: savedModifiers)) {
-            keyCode = savedKeyCode
-            modifierFlags = UInt(savedModifiers)
-        } else {
-            keyCode = -1
-            modifierFlags = 0
-        }
+    /// Displays the given shortcut
+    @objc public func show(keyCode: Int, modifiers: UInt) {
+        self.keyCode = keyCode
+        self.modifierFlags = modifiers
     }
 }
 
@@ -473,11 +447,6 @@ public protocol KeyboardShortcutRecorderDelegate: AnyObject {
     @objc optional func shortcutRecorderDidBeginRecording(_ recorder: KeyboardShortcutRecorder)
     @objc optional func shortcutRecorderDidEndRecording(_ recorder: KeyboardShortcutRecorder)
 }
-
-// MARK: - Constants
-
-public let kKeyCodePrefKeySuffix = "KeyCode"
-public let kModifiersPrefKeySuffix = "Modifiers"
 
 // MARK: - Non-Interactive TextField
 

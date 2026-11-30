@@ -23,6 +23,8 @@
 #import "DefaultShiftItActions.h"
 #import "PreferencesWindowController.h"
 #import "AXWindowDriver.h"
+#import "SIShortcuts.h"
+#import "FMT/FMTHotKeyManager.h"
 #import "ShiftIt-Swift.h"
 #import "SIWindowManager.h"
 #import "FMT/FMTNSFileManager+DirectoryLocations.h"
@@ -83,9 +85,6 @@ NSInteger const kMaxNumberOfTries = 20;
 NSString *const SIAErrorDomain = @"org.shiftitapp.app.error";
 
 const CFAbsoluteTime kMinimumTimeBetweenActionInvocations = 0.25; // in seconds
-
-static const NSUInteger kHotKeyModifierMask = NSEventModifierFlagControl | NSEventModifierFlagOption
-        | NSEventModifierFlagShift | NSEventModifierFlagCommand;
 
 // TODO: move to the class
 NSDictionary *allShiftActions = nil;
@@ -245,7 +244,7 @@ NSDictionary *allShiftActions = nil;
 
 - (void)initializeActions_;
 
-- (void)registerHotKeys_;
+- (void)setUpShortcuts_;
 
 - (void)invokeShiftItAction:(NSString *)identifier;
 
@@ -256,12 +255,10 @@ NSDictionary *allShiftActions = nil;
 @implementation ShiftItAppDelegate {
 @private
     PreferencesWindowController *preferencesController_;
-    FMTHotKeyManager *hotKeyManager_;
+    SIShortcuts *shortcuts_;
     SIWindowManager *windowManager_;
 
     SIUsageStatistics *usageStatistics_;
-    NSMutableDictionary *allHotKeys_;
-    BOOL paused_;
 
     NSStatusItem *statusItem_;
 
@@ -292,7 +289,6 @@ NSDictionary *allShiftActions = nil;
         return nil;
     }
 
-    allHotKeys_ = [[NSMutableDictionary alloc] init];
     NSString *usageStatisticsFile = [[[NSFileManager defaultManager] applicationSupportDirectory] stringByAppendingPathComponent:kUsageStatisticsFileName];
     usageStatistics_ = [[SIUsageStatistics alloc] initFromFile:usageStatisticsFile];
 
@@ -304,10 +300,9 @@ NSDictionary *allShiftActions = nil;
 - (void)dealloc {
     [allShiftActions release];
     [windowManager_ release];
-    [allHotKeys_ release];
     [preferencesController_ release];
     [usageStatistics_ release];
-    [hotKeyManager_ release];
+    [shortcuts_ release];
     
 #if __has_include(<Sparkle/Sparkle.h>)
     [updaterController_ release];
@@ -550,26 +545,15 @@ NSDictionary *allShiftActions = nil;
     [self initializeActions_];
     
     // Register hotkeys for all actions
-    [self registerHotKeys_];
+    [self setUpShortcuts_];
     
     // Setup menu bar icon
     [self setupMenuBar_];
     
-    // Listen for hotkey changes from preferences
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(hotkeyChanged:)
-                                                 name:kHotKeyChangedNotification
-                                               object:nil];
-    
-    // Suspend the hotkeys while a new one is being recorded
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(pauseHotKeys_:)
-                                                 name:kDidStartEditingHotKeysPrefNotification
-                                               object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(resumeHotKeys_:)
-                                                 name:kDidFinishEditingHotKeysPrefNotification
-                                               object:nil];
+                                             selector:@selector(updateStatusMenuWithActions_)
+                                                 name:kShortcutsDidChangeNotification
+                                               object:shortcuts_];
 
     // Initial authorization check - will prompt if needed
     [self checkAuthorization];
@@ -617,8 +601,6 @@ NSDictionary *allShiftActions = nil;
 }
 
 - (void)updateStatusMenuWithActions_ {
-    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    
     // Iterate through all menu items and connect actions
     for (NSMenuItem *item in self.statusMenu_.itemArray) {
         if (item.tag >= kSIMenuUITagPrefix) {
@@ -639,15 +621,10 @@ NSDictionary *allShiftActions = nil;
                 item.representedObject = identifier;
                 
                 // Set the keyboard equivalent if available
-                NSString *keyCodeKey = KeyCodePrefKey(identifier);
-                NSString *modifiersKey = ModifiersPrefKey(identifier);
-                
-                NSInteger keyCode = [defaults integerForKey:keyCodeKey];
-                NSUInteger modifiers = [defaults integerForKey:modifiersKey];
-                
-                if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
-                    item.keyEquivalent = [KeyboardShortcutRecorder menuKeyEquivalentForKeyCode:keyCode];
-                    item.keyEquivalentModifierMask = modifiers & kHotKeyModifierMask;
+                FMTHotKey *hotKey = [shortcuts_ shortcutForIdentifier:identifier];
+                if (hotKey) {
+                    item.keyEquivalent = [KeyboardShortcutRecorder menuKeyEquivalentForKeyCode:hotKey.keyCode];
+                    item.keyEquivalentModifierMask = hotKey.modifiers;
                 } else {
                     item.keyEquivalent = @"";
                 }
@@ -770,77 +747,16 @@ NSDictionary *allShiftActions = nil;
     FMTLogInfo(@"Initialized %lu ShiftIt actions", (unsigned long)[allShiftActions count]);
 }
 
-- (void)registerHotKeys_ {
-    FMTLogInfo(@"Registering hotkeys");
-    
-    if (!hotKeyManager_) {
-        hotKeyManager_ = [[FMTHotKeyManager alloc] init];
-    }
-    
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    
-    // Shortcuts chosen by the user go first, so a default of an action that came
-    // with an update never takes over one of them
-    NSDictionary *chosen = [defaults persistentDomainForName:[[NSBundle mainBundle] bundleIdentifier]];
-    NSArray *identifiers = [[allShiftActions allKeys] sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
-        NSInteger orderA = [chosen objectForKey:KeyCodePrefKey(a)] ? 0 : 1;
-        NSInteger orderB = [chosen objectForKey:KeyCodePrefKey(b)] ? 0 : 1;
-        return orderA == orderB ? [a compare:b] : (orderA < orderB ? NSOrderedAscending : NSOrderedDescending);
-    }];
+- (void)setUpShortcuts_ {
+    FMTHotKeyManager *registrar = [[[FMTHotKeyManager alloc] initWithHandler:^(NSString *identifier) {
+        [self invokeShiftItAction:identifier];
+    }] autorelease];
 
-    for (NSString *identifier in identifiers) {
-        NSInteger keyCode = [defaults integerForKey:KeyCodePrefKey(identifier)];
-        NSUInteger modifiers = [defaults integerForKey:ModifiersPrefKey(identifier)];
-
-        if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
-            FMTHotKey *hotKey = [[[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers] autorelease];
-            if ([self activateHotKey_:hotKey identifier:identifier]) {
-                [allHotKeys_ setObject:hotKey forKey:identifier];
-            }
-        }
-    }
-
-    FMTLogInfo(@"Registered %lu hotkeys", (unsigned long)[allHotKeys_ count]);
-}
-
-- (BOOL)activateHotKey_:(FMTHotKey *)hotKey identifier:(NSString *)identifier {
-    return [hotKeyManager_ registerHotKey:hotKey
-                                  handler:@selector(invokeShiftItAction:)
-                                 provider:self
-                                 userData:identifier];
-}
-
-- (void)pauseHotKeys_:(NSNotification *)notification {
-    if (paused_) {
-        return;
-    }
-    paused_ = YES;
-    for (FMTHotKey *hotKey in [allHotKeys_ allValues]) {
-        [hotKeyManager_ unregisterHotKey:hotKey];
-    }
-}
-
-- (void)resumeHotKeys_:(NSNotification *)notification {
-    if (!paused_) {
-        return;
-    }
-    paused_ = NO;
-    for (NSString *identifier in [allHotKeys_ allKeys]) {
-        [self activateHotKey_:[allHotKeys_ objectForKey:identifier] identifier:identifier];
-    }
-}
-
-// The action that already uses the given shortcut or nil
-- (ShiftItAction *)actionUsingHotKey_:(FMTHotKey *)hotKey except:(NSString *)identifier {
-    for (NSString *other in allHotKeys_) {
-        FMTHotKey *otherHotKey = [allHotKeys_ objectForKey:other];
-        if (![other isEqualToString:identifier]
-                && otherHotKey.keyCode == hotKey.keyCode
-                && (otherHotKey.modifiers & kHotKeyModifierMask) == (hotKey.modifiers & kHotKeyModifierMask)) {
-            return [allShiftActions objectForKey:other];
-        }
-    }
-    return nil;
+    shortcuts_ = [[SIShortcuts alloc] initWithIdentifiers:[allShiftActions allKeys]
+                                                 defaults:[NSUserDefaults standardUserDefaults]
+                                               domainName:[[NSBundle mainBundle] bundleIdentifier]
+                                                registrar:registrar];
+    [shortcuts_ activate];
 }
 
 - (void)invokeShiftItAction:(NSString *)identifier {
@@ -929,7 +845,7 @@ NSDictionary *allShiftActions = nil;
     
     if (!preferencesController_) {
         FMTLogInfo(@"Creating new PreferencesWindowController");
-        preferencesController_ = [[PreferencesWindowController alloc] init];
+        preferencesController_ = [[PreferencesWindowController alloc] initWithShortcuts:shortcuts_];
         
         if (!preferencesController_) {
             FMTLogError(@"Failed to create PreferencesWindowController!");
@@ -971,64 +887,6 @@ NSDictionary *allShiftActions = nil;
         NSString *usageStatisticsFile = [[[NSFileManager defaultManager] applicationSupportDirectory] stringByAppendingPathComponent:kUsageStatisticsFileName];
         [usageStatistics_ saveToFile:usageStatisticsFile];
     }
-}
-
-- (void)hotkeyChanged:(NSNotification *)notification {
-    NSDictionary *userInfo = notification.userInfo;
-    NSString *identifier = [userInfo objectForKey:kActionIdentifierKey];
-    NSInteger keyCode = [[userInfo objectForKey:kHotKeyKeyCodeKey] integerValue];
-    NSUInteger modifiers = [[userInfo objectForKey:kHotKeyModifiersKey] unsignedIntegerValue];
-    
-    FMTLogInfo(@"Hotkey changed for action '%@': keyCode=%ld modifiers=%lu", 
-               identifier, (long)keyCode, (unsigned long)modifiers);
-    
-    FMTHotKey *oldHotKey = [[[allHotKeys_ objectForKey:identifier] retain] autorelease];
-    FMTHotKey *newHotKey = nil;
-    if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
-        newHotKey = [[[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers] autorelease];
-    }
-
-    ShiftItAction *conflict = newHotKey ? [self actionUsingHotKey_:newHotKey except:identifier] : nil;
-    BOOL accepted = conflict == nil;
-
-    if (accepted) {
-        if (oldHotKey && !paused_) {
-            [hotKeyManager_ unregisterHotKey:oldHotKey];
-        }
-        [allHotKeys_ removeObjectForKey:identifier];
-
-        if (newHotKey) {
-            // try it even when paused to find out whether the system accepts it
-            accepted = [self activateHotKey_:newHotKey identifier:identifier];
-            if (accepted && paused_) {
-                [hotKeyManager_ unregisterHotKey:newHotKey];
-            }
-            FMTHotKey *effective = accepted ? newHotKey : oldHotKey;
-            if (effective) {
-                [allHotKeys_ setObject:effective forKey:identifier];
-                if (!accepted && !paused_) {
-                    [self activateHotKey_:effective identifier:identifier];
-                }
-            }
-        }
-    }
-
-    if (!accepted) {
-        // keep the previous shortcut
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        [defaults setInteger:(oldHotKey ? oldHotKey.keyCode : -1) forKey:KeyCodePrefKey(identifier)];
-        [defaults setInteger:(oldHotKey ? oldHotKey.modifiers : 0) forKey:ModifiersPrefKey(identifier)];
-
-        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-        alert.messageText = NSLocalizedString(@"This shortcut is not available", nil);
-        alert.informativeText = conflict
-                ? [NSString stringWithFormat:NSLocalizedString(@"It is already used by %@.", nil), NSLocalizedString(conflict.label, nil)]
-                : NSLocalizedString(@"macOS did not accept it. Choose a different shortcut.", nil);
-        [alert runModal];
-    }
-
-    // Update menu
-    [self updateStatusMenuWithActions_];
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {

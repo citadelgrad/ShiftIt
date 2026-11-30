@@ -22,6 +22,7 @@
 
 // Forward declaration of Swift class
 @class KeyboardShortcutRecorder;
+@class SIShortcuts;
 
 @interface PreferencesWindowController : NSWindowController {
  @private
@@ -37,6 +38,7 @@
     IBOutlet NSTableColumn *hotkeyLabelColumn_;
     IBOutlet NSTableColumn *hotkeyColumn_;
 
+    SIShortcuts *shortcuts_;
     NSMutableArray *moveRecorders_;
     KeyboardShortcutRecorder *activeRecorder_; // not retained
 }
@@ -45,6 +47,8 @@
 @property BOOL automaticallyChecksForUpdates;
 @property BOOL debugLogging;
 @property(copy) NSString *debugLoggingFile;
+
+- (id)initWithShortcuts:(SIShortcuts *)shortcuts;
 
 -(void)updateRecorderCombos;
 -(IBAction)showPreferences:(id)sender;

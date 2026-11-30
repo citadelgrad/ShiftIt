@@ -36,3 +36,7 @@
 "Would you like to have ShiftIt automatically started at a login time?" = "Would you like to have ShiftIt automatically started at a login time?";
 "Yes" = "Yes";
 "No" = "No";
+
+"This shortcut is not available" = "This shortcut is not available";
+"It is already used by %@." = "It is already used by %@.";
+"macOS did not accept it. Choose a different shortcut." = "macOS did not accept it. Choose a different shortcut.";

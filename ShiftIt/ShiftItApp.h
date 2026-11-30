@@ -27,8 +27,6 @@ extern NSDictionary *allShiftActions;
 
 extern NSString *const kShiftItUserDefaults;
 
-extern NSString *const kKeyCodePrefKeySuffix;
-extern NSString *const kModifiersPrefKeySuffix;
 
 // preferences keys
 extern NSString *const kHasStartedBeforePrefKey;
@@ -53,14 +51,7 @@ typedef enum {
 extern NSString *const kShowPreferencesRequestNotification;
 
 // local notifications
-extern NSString *const kDidFinishEditingHotKeysPrefNotification;
-extern NSString *const kDidStartEditingHotKeysPrefNotification;
-extern NSString *const kHotKeyChangedNotification;
 
-// kHotKeyChangedNotification userInfo keys
-extern NSString *const kActionIdentifierKey;
-extern NSString *const kHotKeyKeyCodeKey;
-extern NSString *const kHotKeyModifiersKey;
 
 extern NSInteger const kSIMenuUITagPrefix;
 extern NSInteger const kSISRUITagPrefix;
@@ -88,8 +79,6 @@ extern NSString *const SIAErrorDomain;
 
 @end
 
-#define KeyCodePrefKey(identifier) FMTStr(@"%@%@", (identifier), kKeyCodePrefKeySuffix)
-#define ModifiersPrefKey(identifier) FMTStr(@"%@%@", (identifier), kModifiersPrefKeySuffix)
 
 #define SIACreateError(errorCode, fmt, ...) FMTCreateError(SIAErrorDomain, errorCode, fmt, __VA_ARGS__)
 #define SIACreateErrorWithCause(errorCode, cause, fmt, ...) FMTCreateErrorWithCause(SIAErrorDomain, errorCode, cause, fmt, __VA_ARGS__)

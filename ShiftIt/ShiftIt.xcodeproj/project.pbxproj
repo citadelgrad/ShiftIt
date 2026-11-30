@@ -67,6 +67,10 @@
 		D2C001012F0A000000000006 /* FMTGeometryExtendedTests.m in Sources */ = {isa = PBXBuildFile; fileRef = D2C001022F0A000000000006 /* FMTGeometryExtendedTests.m */; };
 		F2DC61EF1127C862000E1A6D /* FMTNSFileManager+DirectoryLocations.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61EF1127C862000E1A6C /* FMTNSFileManager+DirectoryLocations.m */; };
 		F2DC61EF1127C862000E1A6F /* FMTNSFileManager+DirectoryLocations.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61EF1127C862000E1A6C /* FMTNSFileManager+DirectoryLocations.m */; };
+		5E9B00000000000000000001 /* SIShortcuts.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000002 /* SIShortcuts.m */; };
+		5E9B00000000000000000002 /* SIShortcuts.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000002 /* SIShortcuts.m */; };
+		5E9B00000000000000000003 /* SIShortcutsTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000003 /* SIShortcutsTests.m */; };
+		5E9B00000000000000000004 /* FMTHotKey.m in Sources */ = {isa = PBXBuildFile; fileRef = 27F4FD4612730F2F00A65750 /* FMTHotKey.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -217,6 +221,9 @@
 		F2DC61EF1127C862000E1A6A /* FMTGeometry.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FMTGeometry.h; sourceTree = "<group>"; };
 		F2DC61EF1127C862000E1A6B /* FMTNSFileManager+DirectoryLocations.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "FMTNSFileManager+DirectoryLocations.h"; path = "FMT/FMTNSFileManager+DirectoryLocations.h"; sourceTree = "<group>"; };
 		F2DC61EF1127C862000E1A6C /* FMTNSFileManager+DirectoryLocations.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "FMTNSFileManager+DirectoryLocations.m"; path = "FMT/FMTNSFileManager+DirectoryLocations.m"; sourceTree = "<group>"; };
+		5E9A00000000000000000001 /* SIShortcuts.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SIShortcuts.h; sourceTree = "<group>"; };
+		5E9A00000000000000000002 /* SIShortcuts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIShortcuts.m; sourceTree = "<group>"; };
+		5E9A00000000000000000003 /* SIShortcutsTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIShortcutsTests.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -308,6 +315,8 @@
 			children = (
 				27F4FD4512730F2F00A65750 /* FMTHotKey.h */,
 				27F4FD4612730F2F00A65750 /* FMTHotKey.m */,
+				5E9A00000000000000000001 /* SIShortcuts.h */,
+				5E9A00000000000000000002 /* SIShortcuts.m */,
 				27F4FD4712730F2F00A65750 /* FMTHotKey+SRKeyCombo.h */,
 				27F4FD4812730F2F00A65750 /* FMTHotKey+SRKeyCombo.m */,
 				27F4FD4912730F2F00A65750 /* FMTHotKeyManager.h */,
@@ -363,6 +372,7 @@
 				D2C001022F0A000000000006 /* FMTGeometryExtendedTests.m */,
 				D2C001022F0A000000000005 /* DefaultShiftItActionsTests.m */,
 				D2C001022F0A000000000004 /* TestStubs.m */,
+				5E9A00000000000000000003 /* SIShortcutsTests.m */,
 				2717BEB314994C120012EF87 /* Supporting Files */,
 			);
 			path = "FMT Tests";
@@ -660,6 +670,9 @@
 				D2C001012F0A000000000002 /* GTMLogger.m in Sources */,
 				D2C001012F0A000000000003 /* WindowGeometryShiftItAction.m in Sources */,
 				D2C001012F0A000000000004 /* TestStubs.m in Sources */,
+				5E9B00000000000000000002 /* SIShortcuts.m in Sources */,
+				5E9B00000000000000000003 /* SIShortcutsTests.m in Sources */,
+				5E9B00000000000000000004 /* FMTHotKey.m in Sources */,
 				D2C001012F0A000000000005 /* DefaultShiftItActionsTests.m in Sources */,
 				D2C001012F0A000000000006 /* FMTGeometryExtendedTests.m in Sources */,
 			);
@@ -675,6 +688,7 @@
 				F2520B641133874D00DB826F /* PreferencesWindowController.m in Sources */,
 				2708BF121260E5BB00192883 /* DefaultShiftItActions.m in Sources */,
 				27F4FD4B12730F2F00A65750 /* FMTHotKey.m in Sources */,
+				5E9B00000000000000000001 /* SIShortcuts.m in Sources */,
 				27F4FD4C12730F2F00A65750 /* FMTHotKey+SRKeyCombo.m in Sources */,
 				D291F2662F08CA3300EB4C49 /* KeyboardShortcutRecorder.swift in Sources */,
 				D231C35F2F05C169009793DE /* ShortcutRecorderStubs.m in Sources */,

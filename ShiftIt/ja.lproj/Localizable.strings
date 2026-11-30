@@ -36,3 +36,7 @@
 "Would you like to have ShiftIt automatically started at a login time?" = "ログイン時に自動的に ShiftIt を開始しますか?";
 "Yes" = "はい";
 "No" = "いいえ";
+
+"This shortcut is not available" = "このショートカットは使用できません";
+"It is already used by %@." = "すでに「%@」で使用されています。";
+"macOS did not accept it. Choose a different shortcut." = "macOS で登録できませんでした。別のショートカットを選択してください。";

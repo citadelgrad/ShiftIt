@@ -20,6 +20,7 @@
 #import "PreferencesWindowController.h"
 #import "ShiftItApp.h"
 #import "ShiftItAppDelegate.h"
+#import "SIShortcuts.h"
 
 // Import Swift classes
 // The generated header name is based on your target's Product Module Name
@@ -40,24 +41,12 @@
 @interface PreferencesWindowController () <KeyboardShortcutRecorderDelegate>
 @end
 
-NSString *const kKeyCodePrefKeySuffix = @"KeyCode";
-NSString *const kModifiersPrefKeySuffix = @"Modifiers";
-
-NSString *const kDidFinishEditingHotKeysPrefNotification = @"kEnableActionsRequestNotification";
-NSString *const kDidStartEditingHotKeysPrefNotification = @"kDisableActionsRequestNotification";
-NSString *const kHotKeyChangedNotification = @"kHotKeyChangedNotification";
-NSString *const kActionIdentifierKey = @"kActionIdentifierKey";
-NSString *const kHotKeyKeyCodeKey = @"kHotKeyKeyCodeKey";
-NSString *const kHotKeyModifiersKey = @"kHotKeyModifiersKey";
-
 NSString *const kShiftItGithubIssueURL = @"https://github.com/citadelgrad/ShiftIt/issues";
-
-NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 
 @interface PreferencesWindowController (Private)
 
 - (void)windowMainStatusChanged_:(NSNotification *)notification;
-- (void)postHotKeyChanged_:(NSString *)identifier keyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers;
+- (void)show_:(KeyboardShortcutRecorder *)recorder;
 - (void)setUpMoveRecorders_;
 
 @end
@@ -70,10 +59,14 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 @dynamic debugLogging;
 @synthesize debugLoggingFile = debugLoggingFile_;
 
-- (id)init {
+- (id)initWithShortcuts:(SIShortcuts *)shortcuts {
+    FMTAssertNotNil(shortcuts);
+
     if (![super initWithWindowNibName:@"PreferencesWindow"]) {
         return nil;
     }
+
+    shortcuts_ = [shortcuts retain];
 
     return self;
 }
@@ -95,6 +88,8 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
     // no debug logging by default
     [self setDebugLoggingFile:@""];
 
+    [notificationCenter addObserver:self selector:@selector(updateRecorderCombos) name:kShortcutsDidChangeNotification object:shortcuts_];
+
     [self setUpMoveRecorders_];
     [self updateRecorderCombos];
 }
@@ -106,40 +101,7 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 }
 
 - (IBAction)revertDefaults:(id)sender {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
-    NSString *path = FMTGetMainBundleResourcePath(kShiftItUserDefaults, @"plist");
-    NSDictionary *initialDefaults = [NSDictionary dictionaryWithContentsOfFile:path];
-    [defaults registerDefaults:initialDefaults];
-
-    // clear all first, so that swapped shortcuts do not conflict with each other
-    for (NSString *identifier in allShiftActions) {
-        [self postHotKeyChanged_:identifier keyCode:-1 modifiers:0];
-    }
-
-    for (ShiftItAction *action in [allShiftActions allValues]) {
-        NSString *identifier = [action identifier];
-
-        NSNumber *n = nil;
-
-        n = [initialDefaults objectForKey:KeyCodePrefKey(identifier)];
-        [defaults setInteger:[n integerValue] forKey:KeyCodePrefKey(identifier)];
-
-        n = [initialDefaults objectForKey:ModifiersPrefKey(identifier)];
-        [defaults setInteger:[n integerValue] forKey:ModifiersPrefKey(identifier)];
-
-        // apply now rather than at the next launch
-        [self postHotKeyChanged_:identifier
-                         keyCode:[defaults integerForKey:KeyCodePrefKey(identifier)]
-                       modifiers:[defaults integerForKey:ModifiersPrefKey(identifier)]];
-    }
-
-    [defaults synchronize];
-
-    // normally this won't be necessary since there could be an observer
-    // looking at changes in the user defaults values itself, but since there is
-    // unfortunatelly 2 defaults for one key this won't work well
-    [self updateRecorderCombos];
+    [shortcuts_ restoreDefaults];
 }
 
 -(IBAction)reportIssue:(id)sender {
@@ -322,12 +284,11 @@ static NSString *hotkeyIdentifiers[] = {
 #if SWIFT_IMPORTED
         // Use modern KeyboardShortcutRecorder
         NSRect frame = NSMakeRect(0, 0, tableView.frame.size.width - 10, 22);
-        KeyboardShortcutRecorder *recorder = [[KeyboardShortcutRecorder alloc] initWithFrame:frame];
+        KeyboardShortcutRecorder *recorder = [[[KeyboardShortcutRecorder alloc] initWithFrame:frame] autorelease];
         recorder.actionIdentifier = identifier;
         recorder.delegate = self;
         
-        // Load current shortcut from user defaults
-        [recorder loadFromUserDefaults];
+        [self show_:recorder];
         
         return recorder;
 #else
@@ -358,23 +319,27 @@ static NSString *hotkeyIdentifiers[] = {
     FMTLogInfo(@"ShiftIt action %@ hotkey changed: keyCode=%ld modifiers=%lu", 
                [action identifier], (long)keyCode, (unsigned long)modifiers);
     
-    [self postHotKeyChanged_:[action identifier] keyCode:keyCode modifiers:modifiers];
+    NSString *conflict = nil;
+    FMTHotKey *hotKey = [FMTHotKey hotKeyWithKeyCode:keyCode modifiers:modifiers];
+    if (![shortcuts_ setShortcut:hotKey forIdentifier:identifier conflict:&conflict]) {
+        // display the one that is still in effect
+        [self show_:recorder];
 
-    // the same shortcut can be shown on more than one tab
-    [self updateRecorderCombos];
+        ShiftItAction *other = conflict ? [allShiftActions objectForKey:conflict] : nil;
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        alert.messageText = NSLocalizedString(@"This shortcut is not available", nil);
+        alert.informativeText = other
+                ? [NSString stringWithFormat:NSLocalizedString(@"It is already used by %@.", nil), NSLocalizedString(other.label, nil)]
+                : NSLocalizedString(@"macOS did not accept it. Choose a different shortcut.", nil);
+        [alert runModal];
+    }
+}
+
+- (void)show_:(KeyboardShortcutRecorder *)recorder {
+    FMTHotKey *hotKey = [shortcuts_ shortcutForIdentifier:recorder.actionIdentifier];
+    [recorder showWithKeyCode:(hotKey ? hotKey.keyCode : -1) modifiers:hotKey.modifiers];
 }
 #endif
-
-- (void)postHotKeyChanged_:(NSString *)identifier keyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers {
-    NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithCapacity:3];
-    [userInfo setObject:identifier forKey:kActionIdentifierKey];
-    [userInfo setObject:[NSNumber numberWithInteger:keyCode] forKey:kHotKeyKeyCodeKey];
-    [userInfo setObject:[NSNumber numberWithUnsignedInteger:modifiers] forKey:kHotKeyModifiersKey];
-    
-    [[NSNotificationCenter defaultCenter] postNotificationName:kHotKeyChangedNotification 
-                                                        object:self 
-                                                      userInfo:userInfo];
-}
 
 // Shows the move shortcuts next to the move distance on the Size/Move tab
 - (void)setUpMoveRecorders_ {
@@ -410,7 +375,7 @@ static NSString *hotkeyIdentifiers[] = {
     FMTLogInfo(@"Updating keyboard shortcut recorders");
     
     for (KeyboardShortcutRecorder *moveRecorder in moveRecorders_) {
-        [moveRecorder loadFromUserDefaults];
+        [self show_:moveRecorder];
     }
 
     // Reload all recorder views in the table
@@ -421,7 +386,7 @@ static NSString *hotkeyIdentifiers[] = {
             
         KeyboardShortcutRecorder *recorder = (KeyboardShortcutRecorder *)[hotkeysView_ viewAtColumn:1 row:row makeIfNecessary:NO];
         if (recorder && [recorder isKindOfClass:[KeyboardShortcutRecorder class]]) {
-            [recorder loadFromUserDefaults];
+            [self show_:recorder];
         }
     }
 #else
@@ -429,32 +394,17 @@ static NSString *hotkeyIdentifiers[] = {
 #endif
 }
 
-- (void)updateRecorderCombo:(id)recorder forIdentifier:(NSString *)identifier {
-    // ShortcutRecorder removed - this method is deprecated
-    // Keyboard shortcuts are handled by KeyboardShortcutManager
-    FMTLogInfo(@"updateRecorderCombo called but ShortcutRecorder has been replaced");
-    
-    // Old implementation commented out:
-    /*
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    KeyCombo combo;
-    combo.code = [defaults integerForKey:KeyCodePrefKey(identifier)];
-    combo.flags = [defaults integerForKey:ModifiersPrefKey(identifier)];
-    [recorder setKeyCombo:combo];
-    */
-}
-
 #pragma mark Recording
 
 // the active hotkeys have to be off, otherwise the system never delivers their keys to the recorder
 - (void)shortcutRecorderDidBeginRecording:(KeyboardShortcutRecorder *)recorder {
     activeRecorder_ = recorder;
-    [[NSNotificationCenter defaultCenter] postNotificationName:kDidStartEditingHotKeysPrefNotification object:self];
+    [shortcuts_ suspend];
 }
 
 - (void)shortcutRecorderDidEndRecording:(KeyboardShortcutRecorder *)recorder {
     activeRecorder_ = nil;
-    [[NSNotificationCenter defaultCenter] postNotificationName:kDidFinishEditingHotKeysPrefNotification object:self];
+    [shortcuts_ resume];
 }
 
 #pragma mark Notification handling methods

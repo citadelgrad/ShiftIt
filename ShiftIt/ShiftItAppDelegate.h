@@ -27,6 +27,9 @@
 @interface ShiftItAppDelegate : NSObject
 
 @property (assign) IBOutlet NSMenu *statusMenu_;
+@property BOOL automaticallyChecksForUpdates;
+
+- (IBAction)checkForUpdates:(id)sender;
 
 - (IBAction)showPreferences:(id)sender;
 

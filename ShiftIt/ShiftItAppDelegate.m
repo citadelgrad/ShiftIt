@@ -23,6 +23,7 @@
 #import "DefaultShiftItActions.h"
 #import "PreferencesWindowController.h"
 #import "AXWindowDriver.h"
+#import "ShiftIt-Swift.h"
 #import "SIWindowManager.h"
 #import "FMT/FMTNSFileManager+DirectoryLocations.h"
 #import <ApplicationServices/ApplicationServices.h>
@@ -82,6 +83,9 @@ NSInteger const kMaxNumberOfTries = 20;
 NSString *const SIAErrorDomain = @"org.shiftitapp.app.error";
 
 const CFAbsoluteTime kMinimumTimeBetweenActionInvocations = 0.25; // in seconds
+
+static const NSUInteger kHotKeyModifierMask = NSEventModifierFlagControl | NSEventModifierFlagOption
+        | NSEventModifierFlagShift | NSEventModifierFlagCommand;
 
 // TODO: move to the class
 NSDictionary *allShiftActions = nil;
@@ -315,6 +319,7 @@ NSDictionary *allShiftActions = nil;
     }
     
     if (statusItem_) {
+        [statusItem_ unbind:@"visible"];
         [NSStatusBar.systemStatusBar removeStatusItem:statusItem_];
         [statusItem_ release];
     }
@@ -325,10 +330,7 @@ NSDictionary *allShiftActions = nil;
 - (void)firstLaunch_ {
     FMTLogInfo(@"First run");
     
-    FMTLoginItems *loginItems = [FMTLoginItems sharedSessionLoginItems];
-    NSString *appPath = [[NSBundle mainBundle] bundlePath];
-
-    if (![loginItems isInLoginItemsApplicationWithPath:appPath]) {
+    if (![FMTLoginItems isMainAppLoginItem]) {
         NSAlert *alert = [[NSAlert alloc] init];
         alert.messageText = NSLocalizedString(@"Start ShiftIt automatically?", nil);
         alert.informativeText = NSLocalizedString(@"Would you like to have ShiftIt automatically started at a login time?", nil);
@@ -338,7 +340,10 @@ NSDictionary *allShiftActions = nil;
         NSModalResponse ret = [alert runModal];
         
         if (ret == NSAlertFirstButtonReturn) {
-            [loginItems toggleApplicationInLoginItemsWithPath:appPath enabled:YES];
+            NSError *error = nil;
+            if (![FMTLoginItems setMainAppLoginItem:YES error:&error]) {
+                FMTLogError(@"Unable to add the login item: %@", [error localizedDescription]);
+            }
         }
     }
 }
@@ -408,6 +413,27 @@ NSDictionary *allShiftActions = nil;
 
 #endif
 
+// There must be only one updater, the nibs therefore use these instead of having their own
+- (IBAction)checkForUpdates:(id)sender {
+#if __has_include(<Sparkle/Sparkle.h>)
+    [updaterController_ checkForUpdates:sender];
+#endif
+}
+
+- (BOOL)automaticallyChecksForUpdates {
+#if __has_include(<Sparkle/Sparkle.h>)
+    return updaterController_.updater.automaticallyChecksForUpdates;
+#else
+    return NO;
+#endif
+}
+
+- (void)setAutomaticallyChecksForUpdates:(BOOL)flag {
+#if __has_include(<Sparkle/Sparkle.h>)
+    updaterController_.updater.automaticallyChecksForUpdates = flag;
+#endif
+}
+
 - (void)checkAuthorization {
     // Get app information for debugging
     NSBundle *bundle = [NSBundle mainBundle];
@@ -455,6 +481,7 @@ NSDictionary *allShiftActions = nil;
         FMTLogInfo(@"Permission granted! Offering to relaunch.");
         
         [permissionCheckTimer_ invalidate];
+        [permissionCheckTimer_ release];
         permissionCheckTimer_ = nil;
         
         // Show relaunch dialog
@@ -490,22 +517,22 @@ NSDictionary *allShiftActions = nil;
     // Use the process ID to wait for this specific instance to quit
     int pid = [[NSProcessInfo processInfo] processIdentifier];
     NSString *script = [NSString stringWithFormat:
-        @"(while /bin/ps -p %d > /dev/null; do /bin/sleep 0.1; done; /usr/bin/open -n '%@') &",
-        pid, appPath];
+        @"(while /bin/ps -p %d > /dev/null; do /bin/sleep 0.1; done; /usr/bin/open -n \"$0\") &", pid];
     
     // Launch the script using /bin/sh
     NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:@[@"-c", script]];
+    [task setExecutableURL:[NSURL fileURLWithPath:@"/bin/sh"]];
+    [task setArguments:@[@"-c", script, appPath]];
     
     // Important: Don't wait for the task, let it run in background
-    @try {
-        [task launch];
-        FMTLogInfo(@"Relaunch script started successfully");
-    } @catch (NSException *exception) {
-        FMTLogError(@"Failed to launch relaunch script: %@", exception);
-    }
+    NSError *launchError = nil;
+    BOOL launched = [task launchAndReturnError:&launchError];
     [task release];
+    if (!launched) {
+        FMTLogError(@"Failed to launch relaunch script: %@", launchError);
+        NSBeep();
+        return;
+    }
     
     // Give the script a moment to start, then quit
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.2 * NSEC_PER_SEC)), 
@@ -534,6 +561,16 @@ NSDictionary *allShiftActions = nil;
                                                  name:kHotKeyChangedNotification
                                                object:nil];
     
+    // Suspend the hotkeys while a new one is being recorded
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(pauseHotKeys_:)
+                                                 name:kDidStartEditingHotKeysPrefNotification
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(resumeHotKeys_:)
+                                                 name:kDidFinishEditingHotKeysPrefNotification
+                                               object:nil];
+
     // Initial authorization check - will prompt if needed
     [self checkAuthorization];
     
@@ -554,6 +591,11 @@ NSDictionary *allShiftActions = nil;
     // Create the status item in the menu bar
     statusItem_ = [[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength] retain];
     
+    [statusItem_ bind:@"visible"
+             toObject:[NSUserDefaultsController sharedUserDefaultsController]
+          withKeyPath:[@"values." stringByAppendingString:kShowMenuPrefKey]
+              options:nil];
+
     // Set the icon
     NSImage *icon = [NSImage imageNamed:kSIIconName];
     if (icon) {
@@ -603,9 +645,11 @@ NSDictionary *allShiftActions = nil;
                 NSInteger keyCode = [defaults integerForKey:keyCodeKey];
                 NSUInteger modifiers = [defaults integerForKey:modifiersKey];
                 
-                if (keyCode > 0) {
-                    item.keyEquivalentModifierMask = modifiers;
-                    // Note: Proper key equivalent string would require keycode->character mapping
+                if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
+                    item.keyEquivalent = [KeyboardShortcutRecorder menuKeyEquivalentForKeyCode:keyCode];
+                    item.keyEquivalentModifierMask = modifiers & kHotKeyModifierMask;
+                } else {
+                    item.keyEquivalent = @"";
                 }
             }
         }
@@ -735,33 +779,68 @@ NSDictionary *allShiftActions = nil;
     
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     
-    // Register hotkeys for each action
-    [allShiftActions enumerateKeysAndObjectsUsingBlock:^(NSString *identifier, ShiftItAction *action, BOOL *stop) {
-        NSString *keyCodeKey = KeyCodePrefKey(identifier);
-        NSString *modifiersKey = ModifiersPrefKey(identifier);
-        
-        NSInteger keyCode = [defaults integerForKey:keyCodeKey];
-        NSUInteger modifiers = [defaults integerForKey:modifiersKey];
-        
-        // Only register if there's a valid keycode
-        if (keyCode > 0) {
-            FMTHotKey *hotKey = [[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers];
-            
-            // Register with the hotkey manager using selector-based API
-            [hotKeyManager_ registerHotKey:hotKey 
-                                   handler:@selector(invokeShiftItAction:) 
-                                  provider:self 
-                                  userData:identifier];
-            
-            [allHotKeys_ setObject:hotKey forKey:identifier];
-            FMTLogDebug(@"Registered hotkey for action '%@': keyCode=%ld modifiers=%lu", 
-                       identifier, (long)keyCode, (unsigned long)modifiers);
-            
-            [hotKey release];
-        }
+    // Shortcuts chosen by the user go first, so a default of an action that came
+    // with an update never takes over one of them
+    NSDictionary *chosen = [defaults persistentDomainForName:[[NSBundle mainBundle] bundleIdentifier]];
+    NSArray *identifiers = [[allShiftActions allKeys] sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+        NSInteger orderA = [chosen objectForKey:KeyCodePrefKey(a)] ? 0 : 1;
+        NSInteger orderB = [chosen objectForKey:KeyCodePrefKey(b)] ? 0 : 1;
+        return orderA == orderB ? [a compare:b] : (orderA < orderB ? NSOrderedAscending : NSOrderedDescending);
     }];
-    
+
+    for (NSString *identifier in identifiers) {
+        NSInteger keyCode = [defaults integerForKey:KeyCodePrefKey(identifier)];
+        NSUInteger modifiers = [defaults integerForKey:ModifiersPrefKey(identifier)];
+
+        if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
+            FMTHotKey *hotKey = [[[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers] autorelease];
+            if ([self activateHotKey_:hotKey identifier:identifier]) {
+                [allHotKeys_ setObject:hotKey forKey:identifier];
+            }
+        }
+    }
+
     FMTLogInfo(@"Registered %lu hotkeys", (unsigned long)[allHotKeys_ count]);
+}
+
+- (BOOL)activateHotKey_:(FMTHotKey *)hotKey identifier:(NSString *)identifier {
+    return [hotKeyManager_ registerHotKey:hotKey
+                                  handler:@selector(invokeShiftItAction:)
+                                 provider:self
+                                 userData:identifier];
+}
+
+- (void)pauseHotKeys_:(NSNotification *)notification {
+    if (paused_) {
+        return;
+    }
+    paused_ = YES;
+    for (FMTHotKey *hotKey in [allHotKeys_ allValues]) {
+        [hotKeyManager_ unregisterHotKey:hotKey];
+    }
+}
+
+- (void)resumeHotKeys_:(NSNotification *)notification {
+    if (!paused_) {
+        return;
+    }
+    paused_ = NO;
+    for (NSString *identifier in [allHotKeys_ allKeys]) {
+        [self activateHotKey_:[allHotKeys_ objectForKey:identifier] identifier:identifier];
+    }
+}
+
+// The action that already uses the given shortcut or nil
+- (ShiftItAction *)actionUsingHotKey_:(FMTHotKey *)hotKey except:(NSString *)identifier {
+    for (NSString *other in allHotKeys_) {
+        FMTHotKey *otherHotKey = [allHotKeys_ objectForKey:other];
+        if (![other isEqualToString:identifier]
+                && otherHotKey.keyCode == hotKey.keyCode
+                && (otherHotKey.modifiers & kHotKeyModifierMask) == (hotKey.modifiers & kHotKeyModifierMask)) {
+            return [allShiftActions objectForKey:other];
+        }
+    }
+    return nil;
 }
 
 - (void)invokeShiftItAction:(NSString *)identifier {
@@ -903,29 +982,51 @@ NSDictionary *allShiftActions = nil;
     FMTLogInfo(@"Hotkey changed for action '%@': keyCode=%ld modifiers=%lu", 
                identifier, (long)keyCode, (unsigned long)modifiers);
     
-    // Unregister old hotkey if it exists
-    FMTHotKey *oldHotKey = [allHotKeys_ objectForKey:identifier];
-    if (oldHotKey) {
-        [hotKeyManager_ unregisterHotKey:oldHotKey];
+    FMTHotKey *oldHotKey = [[[allHotKeys_ objectForKey:identifier] retain] autorelease];
+    FMTHotKey *newHotKey = nil;
+    if ([KeyboardShortcutRecorder isShortcutWithKeyCode:keyCode modifiers:modifiers]) {
+        newHotKey = [[[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers] autorelease];
+    }
+
+    ShiftItAction *conflict = newHotKey ? [self actionUsingHotKey_:newHotKey except:identifier] : nil;
+    BOOL accepted = conflict == nil;
+
+    if (accepted) {
+        if (oldHotKey && !paused_) {
+            [hotKeyManager_ unregisterHotKey:oldHotKey];
+        }
         [allHotKeys_ removeObjectForKey:identifier];
-        FMTLogDebug(@"Unregistered old hotkey for action '%@'", identifier);
+
+        if (newHotKey) {
+            // try it even when paused to find out whether the system accepts it
+            accepted = [self activateHotKey_:newHotKey identifier:identifier];
+            if (accepted && paused_) {
+                [hotKeyManager_ unregisterHotKey:newHotKey];
+            }
+            FMTHotKey *effective = accepted ? newHotKey : oldHotKey;
+            if (effective) {
+                [allHotKeys_ setObject:effective forKey:identifier];
+                if (!accepted && !paused_) {
+                    [self activateHotKey_:effective identifier:identifier];
+                }
+            }
+        }
     }
-    
-    // Register new hotkey if valid
-    if (keyCode > 0) {
-        FMTHotKey *newHotKey = [[FMTHotKey alloc] initWithKeyCode:keyCode modifiers:modifiers];
-        
-        [hotKeyManager_ registerHotKey:newHotKey 
-                               handler:@selector(invokeShiftItAction:) 
-                              provider:self 
-                              userData:identifier];
-        
-        [allHotKeys_ setObject:newHotKey forKey:identifier];
-        FMTLogInfo(@"Registered new hotkey for action '%@'", identifier);
-        
-        [newHotKey release];
+
+    if (!accepted) {
+        // keep the previous shortcut
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        [defaults setInteger:(oldHotKey ? oldHotKey.keyCode : -1) forKey:KeyCodePrefKey(identifier)];
+        [defaults setInteger:(oldHotKey ? oldHotKey.modifiers : 0) forKey:ModifiersPrefKey(identifier)];
+
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        alert.messageText = NSLocalizedString(@"This shortcut is not available", nil);
+        alert.informativeText = conflict
+                ? [NSString stringWithFormat:NSLocalizedString(@"It is already used by %@.", nil), NSLocalizedString(conflict.label, nil)]
+                : NSLocalizedString(@"macOS did not accept it. Choose a different shortcut.", nil);
+        [alert runModal];
     }
-    
+
     // Update menu
     [self updateStatusMenuWithActions_];
 }

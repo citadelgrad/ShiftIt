@@ -111,7 +111,7 @@ static inline OSStatus hotKeyHandler(EventHandlerCallRef inHandlerCallRef,EventR
 	
 	NSNumber *id = [NSNumber numberWithInt:hotKeyID.id];
 	
-	TWHotKeyRegistartion* hotKeyReg = [allHotKeys objectForKey:id];
+	TWHotKeyRegistartion* hotKeyReg = [[[allHotKeys objectForKey:id] retain] autorelease];
 	
 	if (hotKeyReg != nil) {
 		((HotKeyMsgSendFunc)objc_msgSend)([hotKeyReg provider], [hotKeyReg handler], [hotKeyReg userData]);
@@ -154,10 +154,10 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
 	
 	GTMLoggerDebug(@"Unregistering hotKey %@", hotKey);
 	
-	// search for the registration
+	// search for the registration; by identity as two actions can have an equal hotkey
 	TWHotKeyRegistartion *hotKeyReg = nil;
 	for (TWHotKeyRegistartion *e in [allHotKeys allValues]) {
-		if ([hotKey isEqualTo:[e hotKey]]) {
+		if ([e hotKey] == hotKey) {
 			hotKeyReg = e;
 			break;
 		}
@@ -174,7 +174,7 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
 
 }
 
-- (void)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData {
+- (BOOL)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData {
 
 	FMTAssertNotNil(hotKey);
 	FMTAssertNotNil(handler);
@@ -189,12 +189,12 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
 	hotKeyID.id = (UInt32)hotKeyIdSequence_++;
 	
 	EventHotKeyRef hotKeyRef = NULL;
-	RegisterEventHotKey((UInt32)[hotKey keyCode], (UInt32)[hotKey carbonModifiers], hotKeyID,
+	OSStatus status = RegisterEventHotKey((UInt32)[hotKey keyCode], (UInt32)[hotKey carbonModifiers], hotKeyID,
 						GetApplicationEventTarget(), 0, &hotKeyRef);
 	
-	if (!hotKeyRef) {
-		GTMLoggerError(@"Unable to register hotKey: %@", hotKey);
-		return;
+	if (status != noErr || !hotKeyRef) {
+		GTMLoggerError(@"Unable to register hotKey: %@ error: %d", hotKey, (int)status);
+		return NO;
 	}
 	
 	// safe
@@ -204,7 +204,8 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
                                                                               userData:userData
                                                                                    ref:hotKeyRef] autorelease];
 	
-	[allHotKeys setObject:hotKeyReg forKey:[NSNumber numberWithInt:hotKeyID.id]];	
+	[allHotKeys setObject:hotKeyReg forKey:[NSNumber numberWithInt:hotKeyID.id]];
+	return YES;
 }
 
 @end

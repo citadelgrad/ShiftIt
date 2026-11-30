@@ -38,15 +38,18 @@
     IBOutlet NSTableColumn *hotkeyColumn_;
 
     NSMutableArray *moveRecorders_;
+    KeyboardShortcutRecorder *activeRecorder_; // not retained
 }
 
 @property BOOL shouldStartAtLogin;
+@property BOOL automaticallyChecksForUpdates;
 @property BOOL debugLogging;
 @property(copy) NSString *debugLoggingFile;
 
 -(void)updateRecorderCombos;
 -(IBAction)showPreferences:(id)sender;
 -(IBAction)revertDefaults:(id)sender;
+-(IBAction)checkForUpdates:(id)sender;
 -(IBAction)reportIssue:(id)sender;
 -(IBAction)revealLogFileInFinder:(id)sender;
 -(IBAction)showMenuBarIconAction:(id)sender;

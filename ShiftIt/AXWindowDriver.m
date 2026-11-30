@@ -28,7 +28,7 @@
 #define AX_SET_ATTR_ERROR(attr, ret) SICreateError(kAXFailureErrorCode, @"AXUIElementSetAttributeValue failure: attribute: %@ error: %d", @#attr, (ret))
 #define AX_PERF_ACTION_ERROR(action, ret) SICreateError(kAXFailureErrorCode, @"AXUIElementPerformAction failure: action: %@ error: %d", @#action, (ret))
 #define AX_IS_ATTR_SETTABLE_ERROR(attr, ret) SICreateError(kAXFailureErrorCode, @"AXUIElementIsAttributeSettable failure: action: %@ error: %d", @#attr, (ret))
-#define AX_VALUE_TYPE_ERROR(expected, actual) SICreateError(kAXFailureErrorCode, @"AXTypeError: expected: %@ actual: %@", @#expected, (actual))
+#define AX_VALUE_TYPE_ERROR(expected, actual) SICreateError(kAXFailureErrorCode, @"AXTypeError: expected: %@ actual: %d", @#expected, (int) (actual))
 
 #pragma mark Constants
 
@@ -336,7 +336,7 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
     CFTypeRef value;
     AXError ret = 0;
 
-    if ((ret = AXUIElementCopyAttributeValue(element, kAXSizeAttribute, &value)) != kAXErrorSuccess) {
+    if ((ret = AXUIElementCopyAttributeValue(element, attributeName, &value)) != kAXErrorSuccess) {
         *flag = NO;
         return YES;
     }
@@ -434,6 +434,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
         return NO;
     }
 
+    [children autorelease];
+
     NSRect r; // for the loop
     NSError *cause = nil;
 
@@ -446,6 +448,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
             *error = AX_COPY_ATTR_ERROR(kAXRoleAttribute, ret);
             return NO;
         }
+
+        [role autorelease];
 
         if ([role isEqualToString:NSAccessibilityDrawerRole]) {
             if (![AXWindowDriver getOrigin_:&(r.origin) ofElement:(AXUIElementRef) child error:&cause]) {
@@ -469,11 +473,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
                 //return NO;
             }            
         }
-
-        CFRelease((CFTypeRef) role);
     }
 
-    [children release];
     return YES;
 }
 
@@ -494,6 +495,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
         return NO;
     }
 
+    [children autorelease];
+
     NSRect r; // for the loop
     BOOL first = YES;
     NSError *cause = nil;
@@ -507,6 +510,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
             *error = AX_COPY_ATTR_ERROR(kAXRoleAttribute, ret);
             return NO;
         }
+
+        [role autorelease];
 
         if ([role isEqualToString:NSAccessibilityDrawerRole]) {
             if (![AXWindowDriver getOrigin_:&(r.origin) ofElement:(AXUIElementRef) child error:&cause]) {
@@ -525,11 +530,8 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
                 *geometry = NSUnionRect(*geometry, r);
             }
         }
-
-        CFRelease((CFTypeRef) role);
     }
 
-    [children release];
     return YES;
 }
 
@@ -725,10 +727,13 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
         FMTLogDebug(@"New window geometry (CGO) after drawers adjustment: %@", RECT_STR(newGeometry));
     }
 
+    // from now on both are without drawers
+    currentGeometry = windowRect;
+
     int (^resize)(NSError **) = ^(NSError **nestedError) {
         if (NSEqualSizes(currentGeometry.size, newGeometry.size)) {
             FMTLogDebug(@"AXWindowDriver: New size and existing window size are the same - no action");
-            return (int) SIArea(newGeometry.size);
+            return 0;
         }
 
         NSError *cause = nil;
@@ -761,7 +766,7 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
         }
 
         FMTLogDebug(@"AXWindowDriver: Window resized to: %@", SIZE_STR(currentGeometry.size));
-        return (int) SIArea(currentGeometry.size);
+        return SISizeDistance(currentGeometry.size, newGeometry.size);
     };
 
     int (^move)(NSError **) = ^(NSError **nestedError) {
@@ -808,7 +813,7 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
     // re-sized to the right position at the first time. It has to be tried
     // multiple times.
     if (converge_) {
-        if (![self untilConverge_:resize target:(int) SIArea(newGeometry.size) error:error] && *error) {
+        if (![self untilConverge_:resize target:0 error:error] && *error) {
             return NO;
 
         }
@@ -816,18 +821,18 @@ NSInteger const kAXWindowDriverErrorCode = 20104;
             return NO;
 
         }
-        if (![self untilConverge_:resize target:(int) SIArea(newGeometry.size) error:error] && *error) {
+        if (![self untilConverge_:resize target:0 error:error] && *error) {
             return NO;
 
         }
     } else {
-        if (!resize(error) && *error) {
+        if (resize(error) < 0) {
             return NO;
         }
-        if (!move(error) && *error) {
+        if (move(error) < 0) {
             return NO;
         }
-        if (!resize(error) && *error) {
+        if (resize(error) < 0) {
             return NO;
         }
     }

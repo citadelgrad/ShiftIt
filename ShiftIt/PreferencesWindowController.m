@@ -19,6 +19,7 @@
 
 #import "PreferencesWindowController.h"
 #import "ShiftItApp.h"
+#import "ShiftItAppDelegate.h"
 
 // Import Swift classes
 // The generated header name is based on your target's Product Module Name
@@ -65,6 +66,7 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 @implementation PreferencesWindowController
 
 @dynamic shouldStartAtLogin;
+@dynamic automaticallyChecksForUpdates;
 @dynamic debugLogging;
 @synthesize debugLoggingFile = debugLoggingFile_;
 
@@ -109,6 +111,11 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
     NSString *path = FMTGetMainBundleResourcePath(kShiftItUserDefaults, @"plist");
     NSDictionary *initialDefaults = [NSDictionary dictionaryWithContentsOfFile:path];
     [defaults registerDefaults:initialDefaults];
+
+    // clear all first, so that swapped shortcuts do not conflict with each other
+    for (NSString *identifier in allShiftActions) {
+        [self postHotKeyChanged_:identifier keyCode:-1 modifiers:0];
+    }
 
     for (ShiftItAction *action in [allShiftActions allValues]) {
         NSString *identifier = [action identifier];
@@ -188,7 +195,7 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
     if (flag) {
         NSString *logFile = FMTStr(@"%@/ShiftIt-debug-log-%@.txt",
                 NSTemporaryDirectory(),
-                [[NSDate date] stringWithFormat:@"YYYYMMDD-HHmm"]);
+                [[NSDate date] stringWithFormat:@"yyyyMMdd-HHmm"]);
 
         FMTLogInfo(@"Enabling debug logging into file: %@", logFile);
         writer = [NSFileHandle fileHandleForLoggingAtPath:logFile mode:0644];
@@ -205,15 +212,37 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 #pragma mark shouldStartAtLogin dynamic property methods
 
 - (BOOL)shouldStartAtLogin {
-    NSString *path = [[NSBundle mainBundle] bundlePath];
-    return [[FMTLoginItems sharedSessionLoginItems] isInLoginItemsApplicationWithPath:path];
+    return [FMTLoginItems isMainAppLoginItem];
 }
 
 - (void)setShouldStartAtLogin:(BOOL)flag {
     FMTLogDebug(@"ShiftIt should start at login: %d", flag);
 
-    NSString *path = [[NSBundle mainBundle] bundlePath];
-    [[FMTLoginItems sharedSessionLoginItems] toggleApplicationInLoginItemsWithPath:path enabled:flag];
+    NSError *error = nil;
+    if (![FMTLoginItems setMainAppLoginItem:flag error:&error]) {
+        FMTLogError(@"Unable to change the login item: %@", [error localizedDescription]);
+        NSBeep();
+    }
+
+    // show the actual state, the request could have failed or be waiting for an approval
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self willChangeValueForKey:@"shouldStartAtLogin"];
+        [self didChangeValueForKey:@"shouldStartAtLogin"];
+    });
+}
+
+#pragma mark Updates
+
+- (BOOL)automaticallyChecksForUpdates {
+    return [(ShiftItAppDelegate *)[NSApp delegate] automaticallyChecksForUpdates];
+}
+
+- (void)setAutomaticallyChecksForUpdates:(BOOL)flag {
+    [(ShiftItAppDelegate *)[NSApp delegate] setAutomaticallyChecksForUpdates:flag];
+}
+
+- (IBAction)checkForUpdates:(id)sender {
+    [(ShiftItAppDelegate *)[NSApp delegate] checkForUpdates:sender];
 }
 
 #pragma mark Shortcut Recorder methods
@@ -415,26 +444,30 @@ static NSString *hotkeyIdentifiers[] = {
     */
 }
 
-#pragma mark TabView delegate methods
+#pragma mark Recording
 
-- (void)tabView:(NSTabView *)tabView didSelectTabViewItem:(NSTabViewItem *)tabViewItem {
-    // TODO: why not to use the tabViewItem
-    if ([selectedTabIdentifier_ isEqualTo:kHotKeysTabViewItemIdentifier]) {
-        [[NSNotificationCenter defaultCenter] postNotificationName:kDidStartEditingHotKeysPrefNotification object:nil];
-    } else {
-        [[NSNotificationCenter defaultCenter] postNotificationName:kDidFinishEditingHotKeysPrefNotification object:nil];
-    }
+// the active hotkeys have to be off, otherwise the system never delivers their keys to the recorder
+- (void)shortcutRecorderDidBeginRecording:(KeyboardShortcutRecorder *)recorder {
+    activeRecorder_ = recorder;
+    [[NSNotificationCenter defaultCenter] postNotificationName:kDidStartEditingHotKeysPrefNotification object:self];
+}
+
+- (void)shortcutRecorderDidEndRecording:(KeyboardShortcutRecorder *)recorder {
+    activeRecorder_ = nil;
+    [[NSNotificationCenter defaultCenter] postNotificationName:kDidFinishEditingHotKeysPrefNotification object:self];
 }
 
 #pragma mark Notification handling methods
 
 - (void)windowMainStatusChanged_:(NSNotification *)notification {
-    NSString *name = [notification name];
-
-    if ([name isEqualToString:NSWindowDidBecomeMainNotification] && [selectedTabIdentifier_ isEqualToString:kHotKeysTabViewItemIdentifier]) {
-        [[NSNotificationCenter defaultCenter] postNotificationName:kDidStartEditingHotKeysPrefNotification object:nil];
-    } else if ([name isEqualToString:NSWindowDidResignMainNotification]) {
-        [[NSNotificationCenter defaultCenter] postNotificationName:kDidFinishEditingHotKeysPrefNotification object:nil];
+    if ([[notification name] isEqualToString:NSWindowDidResignMainNotification]) {
+#if SWIFT_IMPORTED
+        [activeRecorder_ cancelRecording];
+#endif
+    } else {
+        // can be changed in System Settings
+        [self willChangeValueForKey:@"shouldStartAtLogin"];
+        [self didChangeValueForKey:@"shouldStartAtLogin"];
     }
 }
 

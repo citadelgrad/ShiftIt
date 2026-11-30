@@ -22,8 +22,6 @@
 
 #import "SIWindowManager.h"
 
-extern short GetMBarHeight(void);
-
 // error related
 NSString *const SIErrorDomain = @"org.shiftitapp.shifit.error";
 
@@ -64,9 +62,9 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)[windowInfo objectForKey:(id)kCGWindowBounds], 
                                            (struct CGRect *)&rect);
     
-    return [[SIWindowInfo alloc] initWithPid:[[windowInfo objectForKey:(id)kCGWindowOwnerPID] intValue]
+    return [[[SIWindowInfo alloc] initWithPid:[[windowInfo objectForKey:(id)kCGWindowOwnerPID] intValue]
                                          wid:[[windowInfo objectForKey:(id)kCGWindowNumber] intValue]
-                                        rect:rect];
+                                        rect:rect] autorelease];
 }
 
 - (NSString *) description {
@@ -81,7 +79,6 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
 @interface DefaultWindowContext : NSObject<SIWindowContext> {
  @private
     NSArray *drivers_;
-    int menuBarHeight_;
 
     NSMutableArray *windows_;
 }
@@ -101,7 +98,6 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     
     drivers_ = [drivers retain];
     windows_ = [[NSMutableArray alloc] init];
-    menuBarHeight_ = GetMBarHeight();
 
     // dump screen info
     FMTInDebugOnly(^{
@@ -131,6 +127,8 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     // get all windows order front to back
     NSArray *allWindowsInfoList = (NSArray *) CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly + kCGWindowListExcludeDesktopElements, 
                                                                       kCGNullWindowID);
+    [allWindowsInfoList autorelease];
+
     // filter only real windows - layer 0
     NSArray *windowInfoList = [allWindowsInfoList filter:^BOOL(NSDictionary *item) {
         return [[item objectForKey:(id)kCGWindowLayer] integerValue] == 0;
@@ -164,8 +162,6 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     } else {
         FMTLogDebug(@"Driver mapped window: %@", [w description]);
     }
-    
-    [allWindowsInfoList release];
     
     *window = w;
     [windows_ addObject:[*window retain]];

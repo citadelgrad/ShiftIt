@@ -55,6 +55,7 @@
 		F2520B641133874D00DB826F /* PreferencesWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = F2520B631133874D00DB826F /* PreferencesWindowController.m */; };
 		F2DC61251127ACDE000E1A5B /* SIWindowManager.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61241127ACDE000E1A5B /* SIWindowManager.m */; };
 		F2DC61EF1127C862000E1A5B /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F2DC61EE1127C862000E1A5B /* Carbon.framework */; };
+		5E9C61EF1127C862000E1A5B /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E9C61EE1127C862000E1A5B /* ServiceManagement.framework */; };
 		F2DC61EF1127C862000E1A5D /* SIScreen.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61EF1127C862000E1A5C /* SIScreen.m */; };
 		F2DC61EF1127C862000E1A60 /* SIAdjacentRectangles.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61EF1127C862000E1A5F /* SIAdjacentRectangles.m */; };
 		F2DC61EF1127C862000E1A68 /* FMTGeometry.m in Sources */ = {isa = PBXBuildFile; fileRef = F2DC61EF1127C862000E1A67 /* FMTGeometry.m */; };
@@ -202,6 +203,7 @@
 		F2DC61231127ACDE000E1A5B /* SIWindowManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SIWindowManager.h; sourceTree = "<group>"; };
 		F2DC61241127ACDE000E1A5B /* SIWindowManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIWindowManager.m; sourceTree = "<group>"; };
 		F2DC61EE1127C862000E1A5B /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
+		5E9C61EE1127C862000E1A5B /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = /System/Library/Frameworks/ServiceManagement.framework; sourceTree = "<absolute>"; };
 		F2DC61EF1127C862000E1A5C /* SIScreen.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIScreen.m; sourceTree = "<group>"; };
 		F2DC61EF1127C862000E1A5E /* SIScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SIScreen.h; sourceTree = "<group>"; };
 		F2DC61EF1127C862000E1A5F /* SIAdjacentRectangles.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIAdjacentRectangles.m; sourceTree = "<group>"; };
@@ -234,6 +236,7 @@
 				D26522172F0849D300D1BEF8 /* Sparkle in Frameworks */,
 				279AF8191943675F0048FE5F /* ScriptingBridge.framework in Frameworks */,
 				F2DC61EF1127C862000E1A5B /* Carbon.framework in Frameworks */,
+				5E9C61EF1127C862000E1A5B /* ServiceManagement.framework in Frameworks */,
 				8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */,
 				D26522112F08463700D1BEF8 /* Sparkle.framework in Frameworks */,
 			);
@@ -263,6 +266,7 @@
 				2717BE2A149933EE0012EF87 /* Cocoa.framework */,
 				2717BE28149933E70012EF87 /* Carbon.framework */,
 				F2DC61EE1127C862000E1A5B /* Carbon.framework */,
+				5E9C61EE1127C862000E1A5B /* ServiceManagement.framework */,
 				1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */,
 				F2708222117FCF9400C0A04C /* Sparkle.framework */,
 				27A14D7F1269CCA200E68263 /* ShortcutRecorder.framework */,

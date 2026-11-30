@@ -45,7 +45,7 @@
                                                 <font key="font" metaFont="system"/>
                                             </buttonCell>
                                             <connections>
-                                                <action selector="checkForUpdates:" target="69" id="255"/>
+                                                <action selector="checkForUpdates:" target="-2" id="255"/>
                                             </connections>
                                         </button>
                                         <textField verticalHuggingPriority="750" id="582">
@@ -113,14 +113,14 @@
                                                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                         <font key="font" metaFont="system"/>
                                                         <connections>
-                                                            <binding destination="69" name="value" keyPath="automaticallyChecksForUpdates" id="73"/>
+                                                            <binding destination="-2" name="value" keyPath="automaticallyChecksForUpdates" id="73"/>
                                                         </connections>
                                                     </buttonCell>
                                                     <buttonCell type="check" title="Include Window Drawers" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="820">
                                                         <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                         <font key="font" metaFont="system"/>
                                                         <connections>
-                                                            <binding destination="191" name="value" keyPath="values.includeDrawers" id="832"/>
+                                                            <binding destination="191" name="value" keyPath="values.axdriver_includeDrawers" id="832"/>
                                                         </connections>
                                                     </buttonCell>
                                                 </column>
@@ -407,7 +407,7 @@
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <stepperCell key="cell" continuous="YES" state="on" alignment="left" maxValue="999" id="752"/>
                                             <connections>
-                                                <binding destination="191" name="value" keyPath="values.fixedSizeDelta" id="785"/>
+                                                <binding destination="191" name="value" keyPath="values.fixedSizeWidthDelta" id="785"/>
                                                 <outlet property="nextKeyView" destination="790" id="811"/>
                                             </connections>
                                         </stepper>
@@ -433,7 +433,7 @@
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <stepperCell key="cell" continuous="YES" alignment="left" maxValue="999" id="793"/>
                                             <connections>
-                                                <binding destination="191" name="value" keyPath="values.fixedSizeDelta" id="800"/>
+                                                <binding destination="191" name="value" keyPath="values.fixedSizeHeightDelta" id="800"/>
                                                 <outlet property="nextKeyView" destination="739" id="798"/>
                                             </connections>
                                         </stepper>
@@ -765,7 +765,6 @@
                 <outlet property="initialFirstResponder" destination="2" id="327"/>
             </connections>
         </window>
-        <customObject id="69" customClass="SUUpdater"/>
         <userDefaultsController representsSharedInstance="YES" id="191"/>
     </objects>
     <resources>

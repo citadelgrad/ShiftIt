@@ -33,6 +33,7 @@
 + (FMTHotKeyManager *)sharedHotKeyManager;
 
 - (void)unregisterHotKey:(FMTHotKey *)hotKey;
-- (void)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData;
+/** Returns NO when the system refuses the hotkey, e.g. when it is already registered */
+- (BOOL)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData;
 	
 @end

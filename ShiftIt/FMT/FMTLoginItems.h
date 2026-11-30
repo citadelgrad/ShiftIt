@@ -22,34 +22,13 @@
 
 #import <Cocoa/Cocoa.h>
 
-/**
- * Manages the login items - both global ones (system wide) and session ones (current user).
- */
-@interface FMTLoginItems : NSObject {
- @private
-	
-	/** The type of the login items. This is internaly being called by the two subclasses 
-	 * possible values: 
-	 *
-	 * kLSSharedFileListGlobalLoginItems - system wide
-	 * kLSSharedFileListSessionLoginItems - current user only
-	 */
-	CFStringRef type_;
-}
+/** Controls whether the running application is opened at login. */
+@interface FMTLoginItems : NSObject
 
-@property(readonly) CFStringRef type;
+/** YES iff the main application is registered, and approved by the user, to open at login */
++ (BOOL)isMainAppLoginItem;
 
-/** Returns true iff an executable (application, unix executable, script) denoted by the path is present in the login items */
-- (BOOL) isInLoginItemsApplicationWithPath:(NSString *)path;
-
-/** Toggle the presence of an executable (application, unix executable, script) denoted by the path in the login items */
-- (void) toggleApplicationInLoginItemsWithPath:(NSString *)path enabled:(BOOL)enabled;
-
-/** Ge the global (system wide) login items */
-+ (FMTLoginItems *) sharedGlobalLoginItems;
-
-/** Ge the session (current user) login items */
-+ (FMTLoginItems *) sharedSessionLoginItems;
+/** Registers or unregisters the main application. Opens System Settings when the user has to approve it. */
++ (BOOL)setMainAppLoginItem:(BOOL)enabled error:(NSError **)error;
 
 @end
-

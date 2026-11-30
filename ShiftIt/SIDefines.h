@@ -62,8 +62,9 @@ static inline double SIDistanceBetweenPoints(NSPoint r, NSPoint s) {
 }
 
 // TODO: move to FMT
-static inline double SIArea(NSSize s) {
-    return s.width * s.height;
+// 0 iff the sizes are the same up to a pixel
+static inline int SISizeDistance(NSSize r, NSSize s) {
+    return (int) (fabs(r.width - s.width) + fabs(r.height - s.height));
 }
 
 extern void GetAnchorMargin(int *leftMargin, int *topMargin, int *bottomMargin, int *rightMargin);

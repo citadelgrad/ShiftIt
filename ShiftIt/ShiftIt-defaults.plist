@@ -104,6 +104,16 @@
 	<integer>46</integer>
 	<key>maximizeModifiers</key>
 	<integer>1835008</integer>
+	<key>moveScreenDelta</key>
+	<real>6.25</real>
+	<key>moveleftKeyCode</key>
+	<integer>33</integer>
+	<key>moveleftModifiers</key>
+	<integer>1835008</integer>
+	<key>moverightKeyCode</key>
+	<integer>30</integer>
+	<key>moverightModifiers</key>
+	<integer>1835008</integer>
 	<key>reduceKeyCode</key>
 	<integer>27</integer>
 	<key>reduceModifiers</key>

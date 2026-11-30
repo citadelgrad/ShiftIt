@@ -56,6 +56,8 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 @interface PreferencesWindowController (Private)
 
 - (void)windowMainStatusChanged_:(NSNotification *)notification;
+- (void)postHotKeyChanged_:(NSString *)identifier keyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers;
+- (void)setUpMoveRecorders_;
 
 @end
 
@@ -91,6 +93,7 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
     // no debug logging by default
     [self setDebugLoggingFile:@""];
 
+    [self setUpMoveRecorders_];
     [self updateRecorderCombos];
 }
 
@@ -117,6 +120,11 @@ NSString *const kHotKeysTabViewItemIdentifier = @"hotKeys";
 
         n = [initialDefaults objectForKey:ModifiersPrefKey(identifier)];
         [defaults setInteger:[n integerValue] forKey:ModifiersPrefKey(identifier)];
+
+        // apply now rather than at the next launch
+        [self postHotKeyChanged_:identifier
+                         keyCode:[defaults integerForKey:KeyCodePrefKey(identifier)]
+                       modifiers:[defaults integerForKey:ModifiersPrefKey(identifier)]];
     }
 
     [defaults synchronize];
@@ -240,6 +248,9 @@ static NSString *hotkeyIdentifiers[] = {
     @"increase",
     @"reduce",
     NULL,
+    @"moveleft",
+    @"moveright",
+    NULL,
     @"nextscreen",
     @"previousscreen"
 };
@@ -318,9 +329,16 @@ static NSString *hotkeyIdentifiers[] = {
     FMTLogInfo(@"ShiftIt action %@ hotkey changed: keyCode=%ld modifiers=%lu", 
                [action identifier], (long)keyCode, (unsigned long)modifiers);
     
-    // Post notification for hotkey change
+    [self postHotKeyChanged_:[action identifier] keyCode:keyCode modifiers:modifiers];
+
+    // the same shortcut can be shown on more than one tab
+    [self updateRecorderCombos];
+}
+#endif
+
+- (void)postHotKeyChanged_:(NSString *)identifier keyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers {
     NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithCapacity:3];
-    [userInfo setObject:[action identifier] forKey:kActionIdentifierKey];
+    [userInfo setObject:identifier forKey:kActionIdentifierKey];
     [userInfo setObject:[NSNumber numberWithInteger:keyCode] forKey:kHotKeyKeyCodeKey];
     [userInfo setObject:[NSNumber numberWithUnsignedInteger:modifiers] forKey:kHotKeyModifiersKey];
     
@@ -328,12 +346,44 @@ static NSString *hotkeyIdentifiers[] = {
                                                         object:self 
                                                       userInfo:userInfo];
 }
+
+// Shows the move shortcuts next to the move distance on the Size/Move tab
+- (void)setUpMoveRecorders_ {
+#if SWIFT_IMPORTED
+    NSView *view = [[tabView_ tabViewItemAtIndex:[tabView_ indexOfTabViewItemWithIdentifier:@"incred"]] view];
+    moveRecorders_ = [[NSMutableArray alloc] init];
+
+    // distance from the top edge, below the move distance field
+    CGFloat y = NSMaxY([view bounds]) - 236;
+    for (NSString *identifier in @[@"moveleft", @"moveright"]) {
+        ShiftItAction *action = [allShiftActions objectForKey:identifier];
+        FMTAssertNotNil(action);
+
+        NSTextField *label = [NSTextField labelWithString:NSLocalizedString(action.label, nil)];
+        [label setFrame:NSMakeRect(40, y + 2, 92, 17)];
+        [label setAutoresizingMask:NSViewMaxXMargin | NSViewMinYMargin];
+        [view addSubview:label];
+
+        KeyboardShortcutRecorder *recorder = [[[KeyboardShortcutRecorder alloc] initWithFrame:NSMakeRect(137, y, 180, 22)] autorelease];
+        [recorder setAutoresizingMask:NSViewMaxXMargin | NSViewMinYMargin];
+        recorder.actionIdentifier = identifier;
+        recorder.delegate = self;
+        [view addSubview:recorder];
+        [moveRecorders_ addObject:recorder];
+
+        y -= 30;
+    }
 #endif
+}
 
 - (void)updateRecorderCombos {
 #if SWIFT_IMPORTED
     FMTLogInfo(@"Updating keyboard shortcut recorders");
     
+    for (KeyboardShortcutRecorder *moveRecorder in moveRecorders_) {
+        [moveRecorder loadFromUserDefaults];
+    }
+
     // Reload all recorder views in the table
     for (int row = 0; row < sizeof(hotkeyIdentifiers) / sizeof(hotkeyIdentifiers[0]); ++row) {
         NSString* identifier = hotkeyIdentifiers[row];

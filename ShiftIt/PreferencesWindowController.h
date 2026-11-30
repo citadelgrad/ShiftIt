@@ -36,6 +36,8 @@
     IBOutlet NSTableView *hotkeysView_;
     IBOutlet NSTableColumn *hotkeyLabelColumn_;
     IBOutlet NSTableColumn *hotkeyColumn_;
+
+    NSMutableArray *moveRecorders_;
 }
 
 @property BOOL shouldStartAtLogin;

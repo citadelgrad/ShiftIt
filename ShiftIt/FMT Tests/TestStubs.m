@@ -11,6 +11,7 @@ NSString *const kFixedSizeWidthDeltaPrefKey = @"fixedSizeWidthDelta";
 NSString *const kFixedSizeHeightDeltaPrefKey = @"fixedSizeHeightDelta";
 NSString *const kWindowSizeDeltaPrefKey = @"windowSizeDelta";
 NSString *const kScreenSizeDeltaPrefKey = @"screenSizeDelta";
+NSString *const kMoveScreenDeltaPrefKey = @"moveScreenDelta";
 NSString *const kMarginsEnabledPrefKey = @"marginsEnabled";
 NSString *const kLeftMarginPrefKey = @"leftMargin";
 NSString *const kTopMarginPrefKey = @"topMargin";

@@ -408,6 +408,9 @@ public class KeyboardShortcutRecorder: NSView {
         if savedKeyCode > 0 {
             keyCode = savedKeyCode
             modifierFlags = UInt(savedModifiers)
+        } else {
+            keyCode = -1
+            modifierFlags = 0
         }
     }
 }

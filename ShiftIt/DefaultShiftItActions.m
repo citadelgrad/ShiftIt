@@ -474,6 +474,44 @@ const SimpleWindowGeometryChangeBlock shiftItThirdRight = ^AnchoredRect(NSRect w
 
 @end
 
+@implementation MoveShiftItAction
+
+- (id)initWithMode:(BOOL)right {
+
+    if (![self init]) {
+        return nil;
+    }
+
+    right_ = right;
+
+    return self;
+}
+
+- (AnchoredRect)shiftWindowRect:(NSRect)windowRect screenSize:(NSSize)screenSize withContext:(id<SIWindowContext>)windowContext {
+    double percent = [[NSUserDefaults standardUserDefaults] doubleForKey:kMoveScreenDeltaPrefKey];
+
+    if (percent <= 0) {
+        FMTLogError(@"Invalid move delta: %f", percent);
+        return MakeAnchoredRect(windowRect, 0);
+    }
+
+    CGFloat delta = round(screenSize.width * percent / 100);
+    NSRect r = windowRect;
+
+    // Stop at the screen edge. A window that is already beyond the edge stays
+    // where it is, so that it never jumps opposite to the requested direction.
+    if (right_) {
+        CGFloat maxX = screenSize.width - r.size.width;
+        r.origin.x = MIN(r.origin.x + delta, MAX(r.origin.x, maxX));
+    } else {
+        r.origin.x = MAX(r.origin.x - delta, MIN(r.origin.x, 0));
+    }
+
+    return MakeAnchoredRect(r, 0);
+}
+
+@end
+
 @implementation ToggleZoomShiftItAction
 
 - (BOOL)execute:(id <SIWindowContext>)windowContext error:(NSError **)error {

@@ -165,6 +165,8 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
 	
 	if (hotKeyReg) {
 		UnregisterEventHotKey([hotKeyReg ref]);
+		// forget it, otherwise a later lookup of the same key would find this dead registration
+		[allHotKeys removeObjectsForKeys:[allHotKeys allKeysForObject:hotKeyReg]];
 	} else {
 		// no registration found
 		GTMLoggerDebug(@"Unable to unregister hotKey: %@ - it has not been registered by this HotKeyManager", hotKey);
@@ -186,7 +188,7 @@ SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
 	// TODO: make sure it is thread safe
 	hotKeyID.id = (UInt32)hotKeyIdSequence_++;
 	
-	EventHotKeyRef hotKeyRef;
+	EventHotKeyRef hotKeyRef = NULL;
 	RegisterEventHotKey((UInt32)[hotKey keyCode], (UInt32)[hotKey carbonModifiers], hotKeyID,
 						GetApplicationEventTarget(), 0, &hotKeyRef);
 	

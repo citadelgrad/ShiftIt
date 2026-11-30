@@ -20,6 +20,8 @@
 "Toggle Full Screen" = "フルスクリーンの切り替え";
 "Increase" = "ウインドウの拡大";
 "Reduce" = "ウインドウの縮小";
+"Move Left" = "左に移動";
+"Move Right" = "右に移動";
 "Next Screen" = "次のスクリーン";
 "Previous Screen" = "前のスクリーン";
 

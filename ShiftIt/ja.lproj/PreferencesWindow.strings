@@ -65,8 +65,14 @@
 /* Class = "NSTextFieldCell"; title = "Increase"; ObjectID = "622"; */
 "622.title" = "ウインドウの拡大";
 
-/* Class = "NSTabViewItem"; label = "Increase/Reduce"; ObjectID = "632"; */
-"632.label" = "拡大と縮小";
+/* Class = "NSTabViewItem"; label = "Size/Move"; ObjectID = "632"; */
+"632.label" = "サイズと移動";
+
+/* Class = "NSTextFieldCell"; title = "Move:"; ObjectID = "2102"; */
+"2102.title" = "移動：";
+
+/* Class = "NSTextFieldCell"; title = "Screen"; ObjectID = "2104"; */
+"2104.title" = "スクリーンの";
 
 /* Class = "NSTextFieldCell"; title = "Size:"; ObjectID = "730"; */
 "730.title" = "サイズ：";

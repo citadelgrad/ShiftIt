@@ -558,3 +558,56 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 }
 
 @end
+
+#pragma mark - MoveShiftItAction
+
+@interface MoveTests : XCTestCase
+@end
+
+@implementation MoveTests
+
+- (void)setUp {
+    [[NSUserDefaults standardUserDefaults] setDouble:10 forKey:kMoveScreenDeltaPrefKey];
+}
+
+- (void)tearDown {
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:kMoveScreenDeltaPrefKey];
+}
+
+- (NSRect)move:(NSRect)window right:(BOOL)right {
+    MoveShiftItAction *action = [[MoveShiftItAction alloc] initWithMode:right];
+    AnchoredRect result = [action shiftWindowRect:window screenSize:kScreen withContext:nil];
+    XCTAssertEqual(result.anchor, 0);
+    return result.rect;
+}
+
+- (void)testMoveByScreenPercentage {
+    NSRect window = NSMakeRect(500, 300, 600, 400);
+    AssertRect([self move:window right:NO], 308, 300, 600, 400, @"left");
+    AssertRect([self move:window right:YES], 692, 300, 600, 400, @"right");
+}
+
+- (void)testMoveStopsAtEdges {
+    AssertRect([self move:NSMakeRect(50, 300, 600, 400) right:NO], 0, 300, 600, 400, @"left");
+    AssertRect([self move:NSMakeRect(1300, 300, 600, 400) right:YES], 1320, 300, 600, 400, @"right");
+}
+
+- (void)testMoveBeyondEdgeDoesNotJumpBack {
+    AssertRect([self move:NSMakeRect(-100, 0, 600, 400) right:NO], -100, 0, 600, 400, @"left");
+    AssertRect([self move:NSMakeRect(1500, 0, 600, 400) right:YES], 1500, 0, 600, 400, @"right");
+    AssertRect([self move:NSMakeRect(-100, 0, 600, 400) right:YES], 92, 0, 600, 400, @"back");
+}
+
+- (void)testMoveOversizedWindowDoesNotJumpBack {
+    NSRect window = NSMakeRect(0, 0, 2500, 400);
+    AssertRect([self move:window right:NO], 0, 0, 2500, 400, @"left");
+    AssertRect([self move:window right:YES], 0, 0, 2500, 400, @"right");
+}
+
+- (void)testInvalidDeltaDoesNotMove {
+    [[NSUserDefaults standardUserDefaults] setDouble:0 forKey:kMoveScreenDeltaPrefKey];
+    NSRect window = NSMakeRect(500, 300, 600, 400);
+    AssertRect([self move:window right:YES], 500, 300, 600, 400, @"zero");
+}
+
+@end

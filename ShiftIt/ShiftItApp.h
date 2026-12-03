@@ -19,6 +19,7 @@
 
 #import "FMT.h"
 #import "ShiftIt.h"
+#import "SIPreferences.h"
 
 extern NSString *const kShiftItAppBundleId;
 
@@ -28,24 +29,6 @@ extern NSDictionary *allShiftActions;
 extern NSString *const kShiftItUserDefaults;
 
 
-// preferences keys
-extern NSString *const kHasStartedBeforePrefKey;
-extern NSString *const kShowMenuPrefKey;
-extern NSString *const kSizeDeltaTypePrefKey;
-extern NSString *const kFixedSizeWidthDeltaPrefKey;
-extern NSString *const kFixedSizeHeightDeltaPrefKey;
-extern NSString *const kWindowSizeDeltaPrefKey;
-extern NSString *const kScreenSizeDeltaPrefKey;
-extern NSString *const kMoveScreenDeltaPrefKey;
-extern NSString *const kAXIncludeDrawersPrefKey;
-extern NSString *const kAXDriverConvergePrefKey;
-extern NSString *const kMutipleActionsCycleWindowSizes;
-
-typedef enum {
-	kFixedSizeDeltaType = 3001,
-	kWindowSizeDeltaType = 3002,
-	kScreenSizeDeltaType = 3003
-} SizeDeltaType;
 
 // distributed notifications
 extern NSString *const kShowPreferencesRequestNotification;

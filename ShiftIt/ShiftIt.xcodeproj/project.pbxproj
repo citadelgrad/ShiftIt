@@ -70,6 +70,9 @@
 		5E9B00000000000000000001 /* SIShortcuts.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000002 /* SIShortcuts.m */; };
 		5E9B00000000000000000002 /* SIShortcuts.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000002 /* SIShortcuts.m */; };
 		5E9B00000000000000000003 /* SIShortcutsTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000003 /* SIShortcutsTests.m */; };
+		5E9B00000000000000000011 /* SIPreferences.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000012 /* SIPreferences.m */; };
+		5E9B00000000000000000012 /* SIPreferences.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000012 /* SIPreferences.m */; };
+		5E9B00000000000000000013 /* SIPreferencesTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E9A00000000000000000013 /* SIPreferencesTests.m */; };
 		5E9B00000000000000000004 /* FMTHotKey.m in Sources */ = {isa = PBXBuildFile; fileRef = 27F4FD4612730F2F00A65750 /* FMTHotKey.m */; };
 /* End PBXBuildFile section */
 
@@ -224,6 +227,9 @@
 		5E9A00000000000000000001 /* SIShortcuts.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SIShortcuts.h; sourceTree = "<group>"; };
 		5E9A00000000000000000002 /* SIShortcuts.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIShortcuts.m; sourceTree = "<group>"; };
 		5E9A00000000000000000003 /* SIShortcutsTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIShortcutsTests.m; sourceTree = "<group>"; };
+		5E9A00000000000000000011 /* SIPreferences.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SIPreferences.h; sourceTree = "<group>"; };
+		5E9A00000000000000000012 /* SIPreferences.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIPreferences.m; sourceTree = "<group>"; };
+		5E9A00000000000000000013 /* SIPreferencesTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SIPreferencesTests.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -317,6 +323,8 @@
 				27F4FD4612730F2F00A65750 /* FMTHotKey.m */,
 				5E9A00000000000000000001 /* SIShortcuts.h */,
 				5E9A00000000000000000002 /* SIShortcuts.m */,
+				5E9A00000000000000000011 /* SIPreferences.h */,
+				5E9A00000000000000000012 /* SIPreferences.m */,
 				27F4FD4712730F2F00A65750 /* FMTHotKey+SRKeyCombo.h */,
 				27F4FD4812730F2F00A65750 /* FMTHotKey+SRKeyCombo.m */,
 				27F4FD4912730F2F00A65750 /* FMTHotKeyManager.h */,
@@ -373,6 +381,7 @@
 				D2C001022F0A000000000005 /* DefaultShiftItActionsTests.m */,
 				D2C001022F0A000000000004 /* TestStubs.m */,
 				5E9A00000000000000000003 /* SIShortcutsTests.m */,
+				5E9A00000000000000000013 /* SIPreferencesTests.m */,
 				2717BEB314994C120012EF87 /* Supporting Files */,
 			);
 			path = "FMT Tests";
@@ -672,6 +681,8 @@
 				D2C001012F0A000000000004 /* TestStubs.m in Sources */,
 				5E9B00000000000000000002 /* SIShortcuts.m in Sources */,
 				5E9B00000000000000000003 /* SIShortcutsTests.m in Sources */,
+				5E9B00000000000000000012 /* SIPreferences.m in Sources */,
+				5E9B00000000000000000013 /* SIPreferencesTests.m in Sources */,
 				5E9B00000000000000000004 /* FMTHotKey.m in Sources */,
 				D2C001012F0A000000000005 /* DefaultShiftItActionsTests.m in Sources */,
 				D2C001012F0A000000000006 /* FMTGeometryExtendedTests.m in Sources */,
@@ -689,6 +700,7 @@
 				2708BF121260E5BB00192883 /* DefaultShiftItActions.m in Sources */,
 				27F4FD4B12730F2F00A65750 /* FMTHotKey.m in Sources */,
 				5E9B00000000000000000001 /* SIShortcuts.m in Sources */,
+				5E9B00000000000000000011 /* SIPreferences.m in Sources */,
 				27F4FD4C12730F2F00A65750 /* FMTHotKey+SRKeyCombo.m in Sources */,
 				D291F2662F08CA3300EB4C49 /* KeyboardShortcutRecorder.swift in Sources */,
 				D231C35F2F05C169009793DE /* ShortcutRecorderStubs.m in Sources */,

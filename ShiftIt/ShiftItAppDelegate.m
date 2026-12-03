@@ -42,27 +42,6 @@
 // the name of the plist file containing the preference defaults
 NSString *const kShiftItUserDefaults = @"ShiftIt-defaults";
 
-// preferences
-NSString *const kHasStartedBeforePrefKey = @"hasStartedBefore";
-NSString *const kShowMenuPrefKey = @"shiftItshowMenu";
-NSString *const kMarginsEnabledPrefKey = @"marginsEnabled";
-NSString *const kLeftMarginPrefKey = @"leftMargin";
-NSString *const kTopMarginPrefKey = @"topMargin";
-NSString *const kBottomMarginPrefKey = @"bottomMargin";
-NSString *const kRightMarginPrefKey = @"rightMargin";
-NSString *const kSizeDeltaTypePrefKey = @"sizeDeltaType";
-NSString *const kFixedSizeWidthDeltaPrefKey = @"fixedSizeWidthDelta";
-NSString *const kFixedSizeHeightDeltaPrefKey = @"fixedSizeHeightDelta";
-NSString *const kWindowSizeDeltaPrefKey = @"windowSizeDelta";
-NSString *const kScreenSizeDeltaPrefKey = @"screenSizeDelta";
-NSString *const kMoveScreenDeltaPrefKey = @"moveScreenDelta";
-NSString *const kMutipleActionsCycleWindowSizes = @"multipleActionsCycleWindowSizes";
-
-// AX Driver Options
-// TODO: should be moved to AX driver
-NSString *const kAXIncludeDrawersPrefKey = @"axdriver_includeDrawers";
-NSString *const kAXDriverConvergePrefKey = @"axdriver_converge";
-NSString *const kAXDriverDelayBetweenOperationsPrefKey = @"axdriver_delayBetweenOperations";
 
 // notifications
 NSString *const kShowPreferencesRequestNotification = @"org.shiftitapp.shiftit.notifiactions.showPreferences";
@@ -256,6 +235,7 @@ NSDictionary *allShiftActions = nil;
 @private
     PreferencesWindowController *preferencesController_;
     SIShortcuts *shortcuts_;
+    SIPreferences *preferences_;
     SIWindowManager *windowManager_;
 
     SIUsageStatistics *usageStatistics_;
@@ -293,6 +273,7 @@ NSDictionary *allShiftActions = nil;
     usageStatistics_ = [[SIUsageStatistics alloc] initFromFile:usageStatisticsFile];
 
     beforeNow_ = CFAbsoluteTimeGetCurrent();
+    preferences_ = [[SIPreferences alloc] initWithDefaults:[NSUserDefaults standardUserDefaults]];
 
     return self;
 }
@@ -303,6 +284,7 @@ NSDictionary *allShiftActions = nil;
     [preferencesController_ release];
     [usageStatistics_ release];
     [shortcuts_ release];
+    [preferences_ release];
     
 #if __has_include(<Sparkle/Sparkle.h>)
     [updaterController_ release];
@@ -560,13 +542,9 @@ NSDictionary *allShiftActions = nil;
     
     // Show first launch dialog if authorized
     if (AXIsProcessTrusted()) {
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        BOOL hasStartedBefore = [defaults boolForKey:kHasStartedBeforePrefKey];
-        
-        if (!hasStartedBefore) {
+        if (!preferences_.hasStartedBefore) {
             [self firstLaunch_];
-            [defaults setBool:YES forKey:kHasStartedBeforePrefKey];
-            [defaults synchronize];
+            preferences_.hasStartedBefore = YES;
         }
     }
 }
@@ -802,17 +780,16 @@ NSDictionary *allShiftActions = nil;
         }
         
         // Configure driver settings from preferences
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        driver.shouldUseDrawers = [defaults boolForKey:kAXIncludeDrawersPrefKey];
-        driver.converge = [defaults boolForKey:kAXDriverConvergePrefKey];
-        driver.delayBetweenOperations = [defaults doubleForKey:kAXDriverDelayBetweenOperationsPrefKey];
+        driver.shouldUseDrawers = preferences_.axIncludeDrawers;
+        driver.converge = preferences_.axConverge;
+        driver.delayBetweenOperations = preferences_.axDelayBetweenOperations;
         
         FMTLogInfo(@"AX driver configured: useDrawers=%d converge=%d delay=%f", 
                   driver.shouldUseDrawers, driver.converge, driver.delayBetweenOperations);
         
         // Create window manager with the driver
         NSArray *drivers = @[driver];
-        windowManager_ = [[SIWindowManager alloc] initWithDrivers:drivers];
+        windowManager_ = [[SIWindowManager alloc] initWithDrivers:drivers preferences:preferences_];
         [driver release];
         
         if (!windowManager_) {

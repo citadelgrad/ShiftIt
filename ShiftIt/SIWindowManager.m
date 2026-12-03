@@ -79,24 +79,27 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
 @interface DefaultWindowContext : NSObject<SIWindowContext> {
  @private
     NSArray *drivers_;
+    SIPreferences *preferences_;
 
     NSMutableArray *windows_;
 }
 
-- (id) initWithDrivers:(NSArray *)drivers;
+- (id) initWithDrivers:(NSArray *)drivers preferences:(SIPreferences *)preferences;
 
 @end
 
 @implementation DefaultWindowContext
 
-- (id) initWithDrivers:(NSArray *)drivers {
+- (id) initWithDrivers:(NSArray *)drivers preferences:(SIPreferences *)preferences {
     FMTAssertNotNil(drivers);
+    FMTAssertNotNil(preferences);
     
     if (![self init]) {
         return nil;
     }
     
     drivers_ = [drivers retain];
+    preferences_ = [preferences retain];
     windows_ = [[NSMutableArray alloc] init];
 
     // dump screen info
@@ -119,6 +122,7 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     
     [windows_ release];
     [drivers_ release];
+    [preferences_ release];
     
     [super dealloc];
 }
@@ -169,20 +173,11 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
     return YES;
 }
 
-- (void) getAnchorMargins:(Margins *)margins {
-    // TODO: IOC!
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
-    (margins->left) = (int)[defaults integerForKey:kLeftMarginPrefKey];
-    (margins->top) = (int)[defaults integerForKey:kTopMarginPrefKey];
-    (margins->bottom) = (int)[defaults integerForKey:kBottomMarginPrefKey];
-    (margins->right) = (int)[defaults integerForKey:kRightMarginPrefKey];
+- (SIPreferences *) preferences {
+    return preferences_;
 }
 
 - (BOOL)anchorWindow:(id <SIWindow>)window to:(int)anchor error:(NSError **)error {
-    // TODO: IOC!
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
     // TODO: initialize all rect to empty rect
     NSRect geometry;
     SIScreen *screen = nil;
@@ -209,10 +204,8 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
 
     NSSize screenSize = [screen size];
 
-    if ([defaults boolForKey:kMarginsEnabledPrefKey]) {
-        Margins margins;
-
-        [self getAnchorMargins:&margins];
+    if (preferences_.marginsEnabled) {
+        Margins margins = preferences_.margins;
 
         // determine whether we should anchor the window
         // we need to use >= otherwise we might loose the anchor in favor of the opposite one
@@ -265,20 +258,23 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
 
 @implementation SIWindowManager
 
-- (id) initWithDrivers:(NSArray *)drivers {
+- (id) initWithDrivers:(NSArray *)drivers preferences:(SIPreferences *)preferences {
     FMTAssertNotNil(drivers);
+    FMTAssertNotNil(preferences);
     
 	if (![super init]) {
 		return nil;
 	}
     
     drivers_ = [drivers retain];
+    preferences_ = [preferences retain];
     
 	return self;
 }
 
 - (void) dealloc {	
     [drivers_ release];
+    [preferences_ release];
     
 	[super dealloc];
 }
@@ -286,7 +282,7 @@ NSInteger const kShiftItManagerFailureErrorCode = 2014;
 - (BOOL) executeAction:(id<SIActionDelegate>)action error:(NSError **)error {
 	FMTAssertNotNil(action);
 
-    DefaultWindowContext *ctx = [[[DefaultWindowContext alloc] initWithDrivers:drivers_] autorelease];
+    DefaultWindowContext *ctx = [[[DefaultWindowContext alloc] initWithDrivers:drivers_ preferences:preferences_] autorelease];
     
     // TODO: in try catch
     if (![action execute:ctx error:error]) {        

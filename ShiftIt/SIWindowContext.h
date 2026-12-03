@@ -18,13 +18,7 @@
  */
 
 #import "SIWindow.h"
-
-typedef struct _Margins {
-    int left;
-    int top;
-    int bottom;
-    int right;
-} Margins;
+#import "SIPreferences.h"
 
 @protocol SIWindowContext <NSObject>
 
@@ -33,5 +27,5 @@ typedef struct _Margins {
 
 - (BOOL) anchorWindow:(id <SIWindow>)window to:(int)anchor error:(NSError **)error;
 
-- (void) getAnchorMargins:(Margins *)margins;
+- (SIPreferences *) preferences;
 @end

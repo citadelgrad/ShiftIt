@@ -1,6 +1,7 @@
 #import <XCTest/XCTest.h>
 #import "DefaultShiftItActions.h"
 #import "ShiftItApp.h"
+#import "SIPreferences.h"
 
 // Standard test screen size (1920x1080)
 static const NSSize kScreen = {1920, 1080};
@@ -8,6 +9,19 @@ static const NSSize kScreen = {1920, 1080};
 static const NSSize kSmallScreen = {1440, 900};
 
 #pragma mark - Helper
+
+// Preferences backed by an empty domain, so that the tests do not depend on what is stored
+static SIPreferences *TestPreferences(NSDictionary *values) {
+    static NSString *const domain = @"org.shiftitapp.ShiftIt.DefaultShiftItActionsTests";
+    NSUserDefaults *defaults = [[[NSUserDefaults alloc] initWithSuiteName:domain] autorelease];
+    [defaults removePersistentDomainForName:domain];
+    for (NSString *key in values) {
+        [defaults setObject:[values objectForKey:key] forKey:key];
+    }
+    return [[[SIPreferences alloc] initWithDefaults:defaults] autorelease];
+}
+
+static SIPreferences *prefs = nil;
 
 static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFloat w, CGFloat h,
                         NSString *msg, const char *file, int line) {
@@ -77,12 +91,13 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 @implementation HalfScreenActionsTests
 
 - (void)setUp {
-    [[NSUserDefaults standardUserDefaults] setBool:NO forKey:kMutipleActionsCycleWindowSizes];
+    [prefs release];
+    prefs = [TestPreferences(@{kCycleWindowSizesPrefKey : @NO}) retain];
 }
 
 - (void)testLeftHalf {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItLeft(window, kScreen);
+    AnchoredRect result = shiftItLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 960, 1080, @"Left half");
     XCTAssertEqual(result.anchor & kLeftDirection, kLeftDirection);
@@ -90,7 +105,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testRightHalf {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItRight(window, kScreen);
+    AnchoredRect result = shiftItRight(window, kScreen, prefs);
 
     AssertRect(result.rect, 960, 0, 960, 1080, @"Right half");
     XCTAssertEqual(result.anchor & kRightDirection, kRightDirection);
@@ -98,7 +113,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testTopHalf {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItTop(window, kScreen);
+    AnchoredRect result = shiftItTop(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1920, 540, @"Top half");
     XCTAssertEqual(result.anchor & kTopDirection, kTopDirection);
@@ -106,7 +121,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testBottomHalf {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItBottom(window, kScreen);
+    AnchoredRect result = shiftItBottom(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 540, 1920, 540, @"Bottom half");
     XCTAssertEqual(result.anchor & kBottomDirection, kBottomDirection);
@@ -114,7 +129,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testLeftHalfSmallScreen {
     NSRect window = NSMakeRect(50, 50, 200, 150);
-    AnchoredRect result = shiftItLeft(window, kSmallScreen);
+    AnchoredRect result = shiftItLeft(window, kSmallScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 720, 900, @"Left half small screen");
 }
@@ -129,13 +144,14 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 @implementation CyclingActionsTests
 
 - (void)setUp {
-    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:kMutipleActionsCycleWindowSizes];
+    [prefs release];
+    prefs = [TestPreferences(@{kCycleWindowSizesPrefKey : @YES}) retain];
 }
 
 - (void)testLeftCycleFromArbitrary {
     // Arbitrary window → left half
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItLeft(window, kScreen);
+    AnchoredRect result = shiftItLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 960, 1080, @"Left half from arbitrary");
 }
@@ -143,7 +159,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 - (void)testLeftCycleFromHalfToThird {
     // Already at left half → left third
     NSRect leftHalf = NSMakeRect(0, 0, 960, 1080);
-    AnchoredRect result = shiftItLeft(leftHalf, kScreen);
+    AnchoredRect result = shiftItLeft(leftHalf, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 640, 1080, @"Left third");
 }
@@ -151,7 +167,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 - (void)testLeftCycleFromThirdToTwoThirds {
     // Already at left third → left two-thirds
     NSRect leftThird = NSMakeRect(0, 0, 640, 1080);
-    AnchoredRect result = shiftItLeft(leftThird, kScreen);
+    AnchoredRect result = shiftItLeft(leftThird, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1280, 1080, @"Left two-thirds");
 }
@@ -159,14 +175,14 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 - (void)testLeftCycleFromTwoThirdsBackToHalf {
     // At two-thirds (doesn't match half or third) → left half
     NSRect twoThirds = NSMakeRect(0, 0, 1280, 1080);
-    AnchoredRect result = shiftItLeft(twoThirds, kScreen);
+    AnchoredRect result = shiftItLeft(twoThirds, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 960, 1080, @"Back to left half");
 }
 
 - (void)testRightCycleFromHalfToThird {
     NSRect rightHalf = NSMakeRect(960, 0, 960, 1080);
-    AnchoredRect result = shiftItRight(rightHalf, kScreen);
+    AnchoredRect result = shiftItRight(rightHalf, kScreen, prefs);
 
     // Right third: origin at 1920 - 640 = 1280
     AssertRect(result.rect, 1280, 0, 640, 1080, @"Right third");
@@ -174,7 +190,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testRightCycleFromThirdToTwoThirds {
     NSRect rightThird = NSMakeRect(1280, 0, 640, 1080);
-    AnchoredRect result = shiftItRight(rightThird, kScreen);
+    AnchoredRect result = shiftItRight(rightThird, kScreen, prefs);
 
     // Right two-thirds: origin at 1920 - 1280 = 640
     AssertRect(result.rect, 640, 0, 1280, 1080, @"Right two-thirds");
@@ -182,21 +198,21 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testTopCycleFromHalfToThird {
     NSRect topHalf = NSMakeRect(0, 0, 1920, 540);
-    AnchoredRect result = shiftItTop(topHalf, kScreen);
+    AnchoredRect result = shiftItTop(topHalf, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1920, 360, @"Top third");
 }
 
 - (void)testTopCycleFromThirdToTwoThirds {
     NSRect topThird = NSMakeRect(0, 0, 1920, 360);
-    AnchoredRect result = shiftItTop(topThird, kScreen);
+    AnchoredRect result = shiftItTop(topThird, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1920, 720, @"Top two-thirds");
 }
 
 - (void)testBottomCycleFromHalfToThird {
     NSRect bottomHalf = NSMakeRect(0, 540, 1920, 540);
-    AnchoredRect result = shiftItBottom(bottomHalf, kScreen);
+    AnchoredRect result = shiftItBottom(bottomHalf, kScreen, prefs);
 
     CGFloat thirdHeight = floor(1080.0 / 3.0);
     AssertRect(result.rect, 0, 1080 - thirdHeight, 1920, thirdHeight, @"Bottom third");
@@ -205,7 +221,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 - (void)testBottomCycleFromThirdToTwoThirds {
     CGFloat thirdHeight = floor(1080.0 / 3.0);
     NSRect bottomThird = NSMakeRect(0, 1080 - thirdHeight, 1920, thirdHeight);
-    AnchoredRect result = shiftItBottom(bottomThird, kScreen);
+    AnchoredRect result = shiftItBottom(bottomThird, kScreen, prefs);
 
     CGFloat twoThirdsHeight = floor(1080.0 * 2.0 / 3.0);
     AssertRect(result.rect, 0, 1080 - twoThirdsHeight, 1920, twoThirdsHeight, @"Bottom two-thirds");
@@ -222,7 +238,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testTopLeft {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItTopLeft(window, kScreen);
+    AnchoredRect result = shiftItTopLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 960, 540, @"Top-left quarter");
     XCTAssertTrue(result.anchor & kTopDirection);
@@ -231,7 +247,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testTopRight {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItTopRight(window, kScreen);
+    AnchoredRect result = shiftItTopRight(window, kScreen, prefs);
 
     AssertRect(result.rect, 960, 0, 960, 540, @"Top-right quarter");
     XCTAssertTrue(result.anchor & kTopDirection);
@@ -240,7 +256,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testBottomLeft {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItBottomLeft(window, kScreen);
+    AnchoredRect result = shiftItBottomLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 540, 960, 540, @"Bottom-left quarter");
     XCTAssertTrue(result.anchor & kBottomDirection);
@@ -249,7 +265,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testBottomRight {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItBottomRight(window, kScreen);
+    AnchoredRect result = shiftItBottomRight(window, kScreen, prefs);
 
     AssertRect(result.rect, 960, 540, 960, 540, @"Bottom-right quarter");
     XCTAssertTrue(result.anchor & kBottomDirection);
@@ -258,10 +274,10 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testQuartersCoverFullScreen {
     NSRect w = NSMakeRect(0, 0, 100, 100);
-    NSRect tl = shiftItTopLeft(w, kScreen).rect;
-    NSRect tr = shiftItTopRight(w, kScreen).rect;
-    NSRect bl = shiftItBottomLeft(w, kScreen).rect;
-    NSRect br = shiftItBottomRight(w, kScreen).rect;
+    NSRect tl = shiftItTopLeft(w, kScreen, prefs).rect;
+    NSRect tr = shiftItTopRight(w, kScreen, prefs).rect;
+    NSRect bl = shiftItBottomLeft(w, kScreen, prefs).rect;
+    NSRect br = shiftItBottomRight(w, kScreen, prefs).rect;
 
     // All four quarters should tile the screen with no gaps
     XCTAssertEqual(tl.size.width + tr.size.width, kScreen.width);
@@ -281,7 +297,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testFullScreen {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItFullScreen(window, kScreen);
+    AnchoredRect result = shiftItFullScreen(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1920, 1080, @"Full screen");
     XCTAssertEqual(result.anchor, 0);
@@ -289,14 +305,14 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testFullScreenSmallScreen {
     NSRect window = NSMakeRect(50, 50, 200, 150);
-    AnchoredRect result = shiftItFullScreen(window, kSmallScreen);
+    AnchoredRect result = shiftItFullScreen(window, kSmallScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 1440, 900, @"Full screen small");
 }
 
 - (void)testCenterPreservesSize {
     NSRect window = NSMakeRect(100, 100, 400, 300);
-    AnchoredRect result = shiftItCenter(window, kScreen);
+    AnchoredRect result = shiftItCenter(window, kScreen, prefs);
 
     // Centered: x = (1920/2 - 400/2) = 760, y = (1080/2 - 300/2) = 390
     AssertRect(result.rect, 760, 390, 400, 300, @"Center");
@@ -305,7 +321,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testCenterSmallWindow {
     NSRect window = NSMakeRect(0, 0, 100, 50);
-    AnchoredRect result = shiftItCenter(window, kScreen);
+    AnchoredRect result = shiftItCenter(window, kScreen, prefs);
 
     AssertRect(result.rect, 910, 515, 100, 50, @"Center small");
 }
@@ -313,7 +329,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 - (void)testCenterLargeWindow {
     // Window larger than screen - should still center (may go negative)
     NSRect window = NSMakeRect(0, 0, 2000, 1200);
-    AnchoredRect result = shiftItCenter(window, kScreen);
+    AnchoredRect result = shiftItCenter(window, kScreen, prefs);
 
     XCTAssertEqualWithAccuracy(result.rect.origin.x, -40, 0.5);
     XCTAssertEqualWithAccuracy(result.rect.origin.y, -60, 0.5);
@@ -332,7 +348,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdTopLeft {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdTopLeft(window, kScreen);
+    AnchoredRect result = shiftItThirdTopLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 640, 540, @"Third top-left");
     XCTAssertTrue(result.anchor & kTopDirection);
@@ -341,7 +357,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdTopCenter {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdTopCenter(window, kScreen);
+    AnchoredRect result = shiftItThirdTopCenter(window, kScreen, prefs);
 
     // x = 1920 - (640 * 2) = 640
     AssertRect(result.rect, 640, 0, 640, 540, @"Third top-center");
@@ -350,7 +366,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdTopRight {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdTopRight(window, kScreen);
+    AnchoredRect result = shiftItThirdTopRight(window, kScreen, prefs);
 
     // x = 1920 - 640 = 1280
     AssertRect(result.rect, 1280, 0, 640, 540, @"Third top-right");
@@ -358,7 +374,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdBottomLeft {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdBottomLeft(window, kScreen);
+    AnchoredRect result = shiftItThirdBottomLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 540, 640, 540, @"Third bottom-left");
     XCTAssertTrue(result.anchor & kBottomDirection);
@@ -367,24 +383,24 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdBottomCenter {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdBottomCenter(window, kScreen);
+    AnchoredRect result = shiftItThirdBottomCenter(window, kScreen, prefs);
 
     AssertRect(result.rect, 640, 540, 640, 540, @"Third bottom-center");
 }
 
 - (void)testThirdBottomRight {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdBottomRight(window, kScreen);
+    AnchoredRect result = shiftItThirdBottomRight(window, kScreen, prefs);
 
     AssertRect(result.rect, 1280, 540, 640, 540, @"Third bottom-right");
 }
 
 - (void)testThirdGridCoversScreen {
     NSRect w = NSMakeRect(0, 0, 100, 100);
-    NSRect tl = shiftItThirdTopLeft(w, kScreen).rect;
-    NSRect tc = shiftItThirdTopCenter(w, kScreen).rect;
-    NSRect tr = shiftItThirdTopRight(w, kScreen).rect;
-    NSRect bl = shiftItThirdBottomLeft(w, kScreen).rect;
+    NSRect tl = shiftItThirdTopLeft(w, kScreen, prefs).rect;
+    NSRect tc = shiftItThirdTopCenter(w, kScreen, prefs).rect;
+    NSRect tr = shiftItThirdTopRight(w, kScreen, prefs).rect;
+    NSRect bl = shiftItThirdBottomLeft(w, kScreen, prefs).rect;
 
     // Three columns should span the width
     XCTAssertEqualWithAccuracy(tl.size.width + tc.size.width + tr.size.width, kScreen.width, 1.0);
@@ -403,7 +419,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdLeft {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdLeft(window, kScreen);
+    AnchoredRect result = shiftItThirdLeft(window, kScreen, prefs);
 
     AssertRect(result.rect, 0, 0, 640, 1080, @"Third left");
     XCTAssertTrue(result.anchor & kLeftDirection);
@@ -411,23 +427,23 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 - (void)testThirdCenter {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdCenter(window, kScreen);
+    AnchoredRect result = shiftItThirdCenter(window, kScreen, prefs);
 
     AssertRect(result.rect, 640, 0, 640, 1080, @"Third center");
 }
 
 - (void)testThirdRight {
     NSRect window = NSMakeRect(0, 0, 100, 100);
-    AnchoredRect result = shiftItThirdRight(window, kScreen);
+    AnchoredRect result = shiftItThirdRight(window, kScreen, prefs);
 
     AssertRect(result.rect, 1280, 0, 640, 1080, @"Third right");
 }
 
 - (void)testVerticalThirdsCoverWidth {
     NSRect w = NSMakeRect(0, 0, 100, 100);
-    NSRect l = shiftItThirdLeft(w, kScreen).rect;
-    NSRect c = shiftItThirdCenter(w, kScreen).rect;
-    NSRect r = shiftItThirdRight(w, kScreen).rect;
+    NSRect l = shiftItThirdLeft(w, kScreen, prefs).rect;
+    NSRect c = shiftItThirdCenter(w, kScreen, prefs).rect;
+    NSRect r = shiftItThirdRight(w, kScreen, prefs).rect;
 
     XCTAssertEqualWithAccuracy(l.size.width + c.size.width + r.size.width, kScreen.width, 1.0);
     XCTAssertEqual(l.size.height, kScreen.height);
@@ -439,9 +455,9 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 #pragma mark - IncreaseReduceShiftItAction
 
-// Simple mock for SIWindowContext that provides margins
+// Simple mock for SIWindowContext that provides preferences
 @interface MockWindowContext : NSObject <SIWindowContext>
-@property (nonatomic) Margins margins;
+@property (retain) SIPreferences *preferences;
 @end
 
 @implementation MockWindowContext
@@ -454,9 +470,6 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
     return YES;
 }
 
-- (void)getAnchorMargins:(Margins *)margins {
-    *margins = self.margins;
-}
 
 @end
 
@@ -465,16 +478,17 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 
 @implementation IncreaseReduceTests
 
-- (void)setUp {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setInteger:kFixedSizeDeltaType forKey:kSizeDeltaTypePrefKey];
-    [defaults setInteger:100 forKey:kFixedSizeWidthDeltaPrefKey];
-    [defaults setInteger:100 forKey:kFixedSizeHeightDeltaPrefKey];
-}
-
 - (MockWindowContext *)contextWithMargins:(int)left top:(int)top bottom:(int)bottom right:(int)right {
     MockWindowContext *ctx = [[MockWindowContext alloc] init];
-    ctx.margins = (Margins){left, top, bottom, right};
+    ctx.preferences = TestPreferences(@{
+        kSizeDeltaTypePrefKey : @(kFixedSizeDeltaType),
+        kFixedSizeWidthDeltaPrefKey : @100,
+        kFixedSizeHeightDeltaPrefKey : @100,
+        kLeftMarginPrefKey : @(left),
+        kTopMarginPrefKey : @(top),
+        kBottomMarginPrefKey : @(bottom),
+        kRightMarginPrefKey : @(right)
+    });
     return ctx;
 }
 
@@ -564,19 +578,22 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 @interface MoveTests : XCTestCase
 @end
 
-@implementation MoveTests
-
-- (void)setUp {
-    [[NSUserDefaults standardUserDefaults] setDouble:10 forKey:kMoveScreenDeltaPrefKey];
+@implementation MoveTests {
+    MockWindowContext *ctx_;
 }
 
-- (void)tearDown {
-    [[NSUserDefaults standardUserDefaults] removeObjectForKey:kMoveScreenDeltaPrefKey];
+- (void)setUp {
+    ctx_ = [[MockWindowContext alloc] init];
+    [self setMovePercent:10];
+}
+
+- (void)setMovePercent:(double)percent {
+    ctx_.preferences = TestPreferences(@{kMoveScreenDeltaPrefKey : @(percent)});
 }
 
 - (NSRect)move:(NSRect)window right:(BOOL)right {
     MoveShiftItAction *action = [[MoveShiftItAction alloc] initWithMode:right];
-    AnchoredRect result = [action shiftWindowRect:window screenSize:kScreen withContext:nil];
+    AnchoredRect result = [action shiftWindowRect:window screenSize:kScreen withContext:ctx_];
     XCTAssertEqual(result.anchor, 0);
     return result.rect;
 }
@@ -605,7 +622,7 @@ static void assertRect(XCTestCase *tc, NSRect actual, CGFloat x, CGFloat y, CGFl
 }
 
 - (void)testInvalidDeltaDoesNotMove {
-    [[NSUserDefaults standardUserDefaults] setDouble:0 forKey:kMoveScreenDeltaPrefKey];
+    [self setMovePercent:0];
     NSRect window = NSMakeRect(500, 300, 600, 400);
     AssertRect([self move:window right:YES], 500, 300, 600, 400, @"zero");
 }

@@ -28,11 +28,6 @@ extern NSInteger const kShiftItManagerFailureErrorCode;
 extern NSInteger const kWindowManagerFailureErrorCode;
 extern NSInteger const kShiftItActionFailureErrorCode;
 
-extern NSString *const kMarginsEnabledPrefKey;
-extern NSString *const kLeftMarginPrefKey;
-extern NSString *const kTopMarginPrefKey;
-extern NSString *const kBottomMarginPrefKey;
-extern NSString *const kRightMarginPrefKey;
 
 #define POINT_STR(point) FMTStr(@"[%.1f %.1f]", (point).x, (point).y)
 #define SIZE_STR(size) FMTStr(@"[%.1f x %.1f]", (size).width, (size).height)
@@ -67,4 +62,3 @@ static inline int SISizeDistance(NSSize r, NSSize s) {
     return (int) (fabs(r.width - s.width) + fabs(r.height - s.height));
 }
 
-extern void GetAnchorMargin(int *leftMargin, int *topMargin, int *bottomMargin, int *rightMargin);

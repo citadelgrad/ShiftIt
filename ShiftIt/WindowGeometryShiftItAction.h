@@ -36,7 +36,7 @@ inline static AnchoredRect MakeAnchoredRect(NSRect rect, int anchor) {
 
 @end
 
-typedef AnchoredRect(^SimpleWindowGeometryChangeBlock)(NSRect, NSSize);
+typedef AnchoredRect(^SimpleWindowGeometryChangeBlock)(NSRect, NSSize, SIPreferences *);
 
 @interface WindowGeometryShiftItAction : AbstractWindowGeometryShiftItAction {
  @private

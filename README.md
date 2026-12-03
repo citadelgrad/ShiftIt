@@ -49,9 +49,13 @@ ShiftIt installs itself in the menu bar (optionally it can be completely hidden)
 | Top Right | ⌃⌥⌘ 2 | Move window to top-right quarter |
 | Bottom Left | ⌃⌥⌘ 3 | Move window to bottom-left quarter |
 | Bottom Right | ⌃⌥⌘ 4 | Move window to bottom-right quarter |
+| Move Left | ⌃⌥⌘ [ | Move window left by a percentage of the screen width |
+| Move Right | ⌃⌥⌘ ] | Move window right by a percentage of the screen width |
 | Maximize | ⌃⌥⌘ M | Maximize window |
 | Center | ⌃⌥⌘ C | Center window |
 | Full Screen | ⌃⌥⌘ F | Toggle full screen |
+
+Move Left and Move Right keep the window size. Set the distance (default 6.25%) and the shortcuts in Preferences → Size/Move: click a shortcut, then type the new one.
 
 ### Ultrawide Monitor Support
 

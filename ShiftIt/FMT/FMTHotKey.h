@@ -44,10 +44,12 @@
 @property (readonly) NSInteger keyCode;
 @property (readonly) NSUInteger modifiers;
 
+/** nil iff it denotes no hotkey. Key code 0 is the A key, so it is one only with modifiers. */
++ (FMTHotKey *)hotKeyWithKeyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers;
+
 - (id)initWithKeyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers;
 
 - (NSString *)description;
-- (BOOL)isEqualTo:(id)object;
 
 @end
 

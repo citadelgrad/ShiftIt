@@ -147,7 +147,7 @@
 }
 
 - (AnchoredRect)shiftWindowRect:(NSRect)windowRect screenSize:(NSSize)screenSize withContext:(id<SIWindowContext>)windowContext {
-    return block_(windowRect, screenSize);
+    return block_(windowRect, screenSize, [windowContext preferences]);
 }
 
 @end

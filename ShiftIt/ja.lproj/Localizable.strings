@@ -20,6 +20,8 @@
 "Toggle Full Screen" = "フルスクリーンの切り替え";
 "Increase" = "ウインドウの拡大";
 "Reduce" = "ウインドウの縮小";
+"Move Left" = "左に移動";
+"Move Right" = "右に移動";
 "Next Screen" = "次のスクリーン";
 "Previous Screen" = "前のスクリーン";
 
@@ -34,3 +36,7 @@
 "Would you like to have ShiftIt automatically started at a login time?" = "ログイン時に自動的に ShiftIt を開始しますか?";
 "Yes" = "はい";
 "No" = "いいえ";
+
+"This shortcut is not available" = "このショートカットは使用できません";
+"It is already used by %@." = "すでに「%@」で使用されています。";
+"macOS did not accept it. Choose a different shortcut." = "macOS で登録できませんでした。別のショートカットを選択してください。";

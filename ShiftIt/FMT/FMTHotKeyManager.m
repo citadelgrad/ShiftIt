@@ -19,190 +19,108 @@
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  THE SOFTWARE.
  */
- 
-#import <ShortcutRecorder/SRCommon.h>
-#import <objc/message.h>
 
-// Typedef for objc_msgSend cast (avoids conflict with local 'id' variable)
-typedef void (*HotKeyMsgSendFunc)(id, SEL, id);
+#import <Carbon/Carbon.h>
+#import <ShortcutRecorder/SRCommon.h>
 
 #import "FMTHotKeyManager.h"
 #import "FMTDefines.h"
-#import "GTMLogger.h"
 
-@interface FMTHotKey (Private)
+static const OSType kHotKeySignature = 'TFMT';
 
-- (NSInteger)carbonModifiers;
-
+@interface FMTHotKeyManager ()
+- (BOOL)handleHotKeyId_:(UInt32)hotKeyId;
 @end
 
-@implementation FMTHotKey (Private) 
-
-- (NSInteger) carbonModifiers {
-	return SRCocoaToCarbonFlags([self modifiers]);
-}
-
-@end
-
-@interface TWHotKeyRegistartion : NSObject
-{
-	FMTHotKey *hotKey_;
-	SEL handler_;
-	id provider_;
-	id userData_;
-	EventHotKeyRef ref_;
-}
-
-@property (readonly) FMTHotKey *hotKey;
-@property (readonly) SEL handler;
-@property (readonly) id provider;
-@property (readonly) id userData;
-@property (readonly) EventHotKeyRef ref;
-
-- (id)initWithHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData ref:(EventHotKeyRef)ref;
-
-@end
-
-@implementation TWHotKeyRegistartion
-
-@synthesize hotKey = hotKey_;
-@synthesize handler = handler_;
-@synthesize provider = provider_;
-@synthesize userData = userData_;
-@synthesize ref = ref_;
-
-- (id)initWithHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData ref:(EventHotKeyRef)ref {
-	if (![super init]) {
-		return nil;
-	}
-	
-	FMTAssertNotNil(hotKey);
-	FMTAssertNotNil(handler);
-	FMTAssertNotNil(provider);
-	FMTAssertNotNil(ref);
-	
-	hotKey_ = [hotKey retain];
-	handler_ = handler;
-	provider_ = [provider retain];
-	userData_ = [userData retain];
-	ref_ = ref;
-	
-	return self;
-}
-
-- (void) dealloc {
-	[hotKey_ release];
-	[provider_ release];
-	[userData_ release];
-	
-	[super dealloc];
-}
-
-@end
-
-static NSMutableDictionary *allHotKeys;
-
-static inline OSStatus hotKeyHandler(EventHandlerCallRef inHandlerCallRef,EventRef inEvent,
-					   void *userData)
-{
+static OSStatus hotKeyHandler(EventHandlerCallRef callRef, EventRef event, void *userData) {
 	EventHotKeyID hotKeyID;
-	GetEventParameter(inEvent,kEventParamDirectObject,typeEventHotKeyID,NULL,
-					  sizeof(hotKeyID),NULL,&hotKeyID);
-	
-	NSNumber *id = [NSNumber numberWithInt:hotKeyID.id];
-	
-	TWHotKeyRegistartion* hotKeyReg = [allHotKeys objectForKey:id];
-	
-	if (hotKeyReg != nil) {
-		((HotKeyMsgSendFunc)objc_msgSend)([hotKeyReg provider], [hotKeyReg handler], [hotKeyReg userData]);
-		return noErr;
-	} else {
-		return eventNotHandledErr;
+	OSStatus status = GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, NULL, sizeof(hotKeyID), NULL, &hotKeyID);
+	if (status != noErr) {
+		return status;
 	}
+	return [(FMTHotKeyManager *)userData handleHotKeyId_:hotKeyID.id] ? noErr : eventNotHandledErr;
 }
 
-@implementation FMTHotKeyManager
+@implementation FMTHotKeyManager {
+@private
+	void (^handler_)(NSString *);
+	EventHandlerRef eventHandler_;
+	UInt32 lastId_;
+	// both by identifier
+	NSMutableDictionary *ids_;
+	NSMutableDictionary *refs_;
+}
 
-SINGLETON_BOILERPLATE(FMTHotKeyManager, sharedHotKeyManager);
+- (id)initWithHandler:(void (^)(NSString *identifier))handler {
+	FMTAssertNotNil(handler);
 
-- (id) init {
-	if (![super init]) {
+	if (!(self = [super init])) {
 		return nil;
 	}
-	
-	allHotKeys = [[NSMutableDictionary alloc] init];
-	hotKeyIdSequence_ = 1;
-	
-	EventTypeSpec eventType;
-	eventType.eventClass=kEventClassKeyboard;
-	eventType.eventKind=kEventHotKeyPressed;
-	
-	InstallApplicationEventHandler(&hotKeyHandler, 1, &eventType, NULL, NULL);	
-	
+
+	handler_ = [handler copy];
+	ids_ = [[NSMutableDictionary alloc] init];
+	refs_ = [[NSMutableDictionary alloc] init];
+
+	EventTypeSpec eventType = {kEventClassKeyboard, kEventHotKeyPressed};
+	OSStatus status = InstallApplicationEventHandler(&hotKeyHandler, 1, &eventType, self, &eventHandler_);
+	if (status != noErr) {
+		FMTLogError(@"Unable to install the hotkey handler: %d", (int)status);
+	}
+
 	return self;
 }
 
 - (void)dealloc {
-	[allHotKeys release];
-	
+	for (NSString *identifier in [refs_ allKeys]) {
+		[self unregisterIdentifier:identifier];
+	}
+	if (eventHandler_) {
+		RemoveEventHandler(eventHandler_);
+	}
+	[handler_ release];
+	[ids_ release];
+	[refs_ release];
+
 	[super dealloc];
 }
 
-// TODO: modify to propagate error
-- (void)unregisterHotKey:(FMTHotKey *)hotKey {
+- (BOOL)registerHotKey:(FMTHotKey *)hotKey identifier:(NSString *)identifier {
 	FMTAssertNotNil(hotKey);
-	
-	GTMLoggerDebug(@"Unregistering hotKey %@", hotKey);
-	
-	// search for the registration
-	TWHotKeyRegistartion *hotKeyReg = nil;
-	for (TWHotKeyRegistartion *e in [allHotKeys allValues]) {
-		if ([hotKey isEqualTo:[e hotKey]]) {
-			hotKeyReg = e;
-			break;
-		}
-	}
-	
-	if (hotKeyReg) {
-		UnregisterEventHotKey([hotKeyReg ref]);
-	} else {
-		// no registration found
-		GTMLoggerDebug(@"Unable to unregister hotKey: %@ - it has not been registered by this HotKeyManager", hotKey);
+	FMTAssertNotNil(identifier);
+
+	[self unregisterIdentifier:identifier];
+
+	EventHotKeyID hotKeyID = {kHotKeySignature, ++lastId_};
+	EventHotKeyRef ref = NULL;
+	OSStatus status = RegisterEventHotKey((UInt32)hotKey.keyCode, (UInt32)SRCocoaToCarbonFlags(hotKey.modifiers), hotKeyID,
+										  GetApplicationEventTarget(), 0, &ref);
+	if (status != noErr || !ref) {
+		FMTLogError(@"Unable to register hotkey: %@ error: %d", hotKey, (int)status);
+		return NO;
 	}
 
+	[ids_ setObject:@(hotKeyID.id) forKey:identifier];
+	[refs_ setObject:[NSValue valueWithPointer:ref] forKey:identifier];
+	return YES;
 }
 
-- (void)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData {
-
-	FMTAssertNotNil(hotKey);
-	FMTAssertNotNil(handler);
-	FMTAssertNotNil(provider);
-	
-	GTMLoggerDebug(@"Registering hotKey %@", hotKey);
-
-	EventHotKeyID hotKeyID;
-	// TODO: extract
-	hotKeyID.signature = 'TFMT';
-	// TODO: make sure it is thread safe
-	hotKeyID.id = (UInt32)hotKeyIdSequence_++;
-	
-	EventHotKeyRef hotKeyRef;
-	RegisterEventHotKey((UInt32)[hotKey keyCode], (UInt32)[hotKey carbonModifiers], hotKeyID,
-						GetApplicationEventTarget(), 0, &hotKeyRef);
-	
-	if (!hotKeyRef) {
-		GTMLoggerError(@"Unable to register hotKey: %@", hotKey);
-		return;
+- (void)unregisterIdentifier:(NSString *)identifier {
+	NSValue *ref = [refs_ objectForKey:identifier];
+	if (ref) {
+		UnregisterEventHotKey((EventHotKeyRef)[ref pointerValue]);
+		[refs_ removeObjectForKey:identifier];
+		[ids_ removeObjectForKey:identifier];
 	}
-	
-	// safe
-	TWHotKeyRegistartion *hotKeyReg = [[[TWHotKeyRegistartion alloc] initWithHotKey:hotKey
-                                                                               handler:handler
-                                                                              provider:provider
-                                                                              userData:userData
-                                                                                   ref:hotKeyRef] autorelease];
-	
-	[allHotKeys setObject:hotKeyReg forKey:[NSNumber numberWithInt:hotKeyID.id]];	
+}
+
+- (BOOL)handleHotKeyId_:(UInt32)hotKeyId {
+	NSString *identifier = [[ids_ allKeysForObject:@(hotKeyId)] firstObject];
+	if (!identifier) {
+		return NO;
+	}
+	handler_(identifier);
+	return YES;
 }
 
 @end

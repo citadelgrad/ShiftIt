@@ -23,7 +23,6 @@ public class KeyboardShortcutRecorder: NSView {
     @objc public var keyCode: Int = -1 {
         didSet {
             updateDisplay()
-            saveToUserDefaults()
         }
     }
 
@@ -31,7 +30,6 @@ public class KeyboardShortcutRecorder: NSView {
     @objc public var modifierFlags: UInt = 0 {
         didSet {
             updateDisplay()
-            saveToUserDefaults()
         }
     }
 
@@ -153,7 +151,7 @@ public class KeyboardShortcutRecorder: NSView {
             clearButton.isHidden = true
             layer?.borderColor = NSColor.controlAccentColor.cgColor
             layer?.borderWidth = 2
-        } else if keyCode > 0 {
+        } else if Self.isShortcut(keyCode: keyCode, modifiers: modifierFlags) {
             textField.stringValue = formatShortcut()
             textField.textColor = .labelColor
             clearButton.isHidden = false
@@ -171,7 +169,7 @@ public class KeyboardShortcutRecorder: NSView {
     }
 
     private func formatShortcut() -> String {
-        guard keyCode > 0 else { return "" }
+        guard Self.isShortcut(keyCode: keyCode, modifiers: modifierFlags) else { return "" }
 
         var parts: [String] = []
 
@@ -188,13 +186,43 @@ public class KeyboardShortcutRecorder: NSView {
             parts.append("⌘")
         }
 
-        let keyString = keyCodeToString(keyCode)
+        let keyString = Self.keyCodeToString(keyCode)
         parts.append(keyString)
 
         return parts.joined()
     }
 
-    private func keyCodeToString(_ code: Int) -> String {
+    /// Key code 0 is the A key, so it is only unset when it has no modifiers
+    @objc public static func isShortcut(keyCode: Int, modifiers: UInt) -> Bool {
+        return keyCode > 0 || (keyCode == 0 && modifiers != 0)
+    }
+
+    /// The `NSMenuItem.keyEquivalent` for a virtual key code
+    @objc public static func menuKeyEquivalent(forKeyCode code: Int) -> String {
+        let functionKeys = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                            kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20]
+        let special: [Int: Int] = [
+            kVK_LeftArrow: NSLeftArrowFunctionKey, kVK_RightArrow: NSRightArrowFunctionKey,
+            kVK_UpArrow: NSUpArrowFunctionKey, kVK_DownArrow: NSDownArrowFunctionKey,
+            kVK_Home: NSHomeFunctionKey, kVK_End: NSEndFunctionKey,
+            kVK_PageUp: NSPageUpFunctionKey, kVK_PageDown: NSPageDownFunctionKey,
+            kVK_ForwardDelete: NSDeleteFunctionKey, kVK_Delete: NSBackspaceCharacter,
+            kVK_Return: NSCarriageReturnCharacter, kVK_Tab: NSTabCharacter,
+            kVK_Space: 0x20, kVK_Escape: 0x1B
+        ]
+        var value = special[code]
+        if let index = functionKeys.firstIndex(of: code) {
+            value = NSF1FunctionKey + index
+        }
+        if let value = value, let scalar = UnicodeScalar(value) {
+            return String(Character(scalar))
+        }
+        // an uppercase equivalent would add Shift
+        let key = keyCodeToString(code).lowercased()
+        return key == "?" ? "" : key
+    }
+
+    private static func keyCodeToString(_ code: Int) -> String {
         switch code {
         case kVK_Return: return "↩"
         case kVK_Tab: return "⇥"
@@ -290,6 +318,7 @@ public class KeyboardShortcutRecorder: NSView {
 
         isRecording = true
         updateDisplay()
+        delegate?.shortcutRecorderDidBeginRecording?(self)
 
         keyEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             guard let self = self, self.isRecording else { return event }
@@ -356,13 +385,27 @@ public class KeyboardShortcutRecorder: NSView {
             UInt(NSEvent.ModifierFlags.control.rawValue)
         )
 
-        stopRecording()
+        tearDownRecording()
         delegate?.shortcutRecorder?(self, didChangeKeyCode: keyCode, modifiers: modifierFlags)
+        delegate?.shortcutRecorderDidEndRecording?(self)
 
         return nil
     }
 
     private func stopRecording() {
+        let wasRecording = isRecording
+        tearDownRecording()
+        if wasRecording {
+            delegate?.shortcutRecorderDidEndRecording?(self)
+        }
+    }
+
+    /// Cancels recording, e.g. when the window is no longer in use
+    @objc public func cancelRecording() {
+        stopRecording()
+    }
+
+    private func tearDownRecording() {
         isRecording = false
         updateDisplay()
 
@@ -387,28 +430,12 @@ public class KeyboardShortcutRecorder: NSView {
         }
     }
 
-    // MARK: - User Defaults
+    // MARK: - Display
 
-    private func saveToUserDefaults() {
-        guard let identifier = actionIdentifier else { return }
-
-        let defaults = UserDefaults.standard
-        defaults.set(keyCode, forKey: "\(identifier)\(kKeyCodePrefKeySuffix)")
-        defaults.set(Int(modifierFlags), forKey: "\(identifier)\(kModifiersPrefKeySuffix)")
-        defaults.synchronize()
-    }
-
-    @objc public func loadFromUserDefaults() {
-        guard let identifier = actionIdentifier else { return }
-
-        let defaults = UserDefaults.standard
-        let savedKeyCode = defaults.integer(forKey: "\(identifier)\(kKeyCodePrefKeySuffix)")
-        let savedModifiers = defaults.integer(forKey: "\(identifier)\(kModifiersPrefKeySuffix)")
-
-        if savedKeyCode > 0 {
-            keyCode = savedKeyCode
-            modifierFlags = UInt(savedModifiers)
-        }
+    /// Displays the given shortcut
+    @objc public func show(keyCode: Int, modifiers: UInt) {
+        self.keyCode = keyCode
+        self.modifierFlags = modifiers
     }
 }
 
@@ -417,12 +444,9 @@ public class KeyboardShortcutRecorder: NSView {
 @objc(KeyboardShortcutRecorderDelegate)
 public protocol KeyboardShortcutRecorderDelegate: AnyObject {
     @objc optional func shortcutRecorder(_ recorder: KeyboardShortcutRecorder, didChangeKeyCode keyCode: Int, modifiers: UInt)
+    @objc optional func shortcutRecorderDidBeginRecording(_ recorder: KeyboardShortcutRecorder)
+    @objc optional func shortcutRecorderDidEndRecording(_ recorder: KeyboardShortcutRecorder)
 }
-
-// MARK: - Constants
-
-public let kKeyCodePrefKeySuffix = "KeyCode"
-public let kModifiersPrefKeySuffix = "Modifiers"
 
 // MARK: - Non-Interactive TextField
 

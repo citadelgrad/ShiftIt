@@ -4,19 +4,6 @@
 
 #import <Foundation/Foundation.h>
 
-// From ShiftItAppDelegate.m - preference keys
-NSString *const kMutipleActionsCycleWindowSizes = @"multipleActionsCycleWindowSizes";
-NSString *const kSizeDeltaTypePrefKey = @"sizeDeltaType";
-NSString *const kFixedSizeWidthDeltaPrefKey = @"fixedSizeWidthDelta";
-NSString *const kFixedSizeHeightDeltaPrefKey = @"fixedSizeHeightDelta";
-NSString *const kWindowSizeDeltaPrefKey = @"windowSizeDelta";
-NSString *const kScreenSizeDeltaPrefKey = @"screenSizeDelta";
-NSString *const kMarginsEnabledPrefKey = @"marginsEnabled";
-NSString *const kLeftMarginPrefKey = @"leftMargin";
-NSString *const kTopMarginPrefKey = @"topMargin";
-NSString *const kBottomMarginPrefKey = @"bottomMargin";
-NSString *const kRightMarginPrefKey = @"rightMargin";
-
 // From ShiftItAppDelegate.m - error domain
 NSString *const SIAErrorDomain = @"org.shiftitapp.app.error";
 

@@ -21,18 +21,12 @@
  */
 
 #import <Cocoa/Cocoa.h>
-#import <Carbon/Carbon.h>
+#import "SIShortcuts.h"
 
-#import "FMTHotKey.h"
+/** Registers hotkeys using Carbon. */
+@interface FMTHotKeyManager : NSObject <SIHotKeyRegistrar>
 
-@interface FMTHotKeyManager : NSObject {
-	@private
-	NSInteger hotKeyIdSequence_;
-}
+/** The handler is called with the identifier of a pressed hotkey */
+- (id)initWithHandler:(void (^)(NSString *identifier))handler;
 
-+ (FMTHotKeyManager *)sharedHotKeyManager;
-
-- (void)unregisterHotKey:(FMTHotKey *)hotKey;
-- (void)registerHotKey:(FMTHotKey *)hotKey handler:(SEL)handler provider:(id)provider userData:(id)userData;
-	
 @end

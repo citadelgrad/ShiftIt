@@ -28,6 +28,11 @@
 @synthesize keyCode = keyCode_;
 @synthesize modifiers = modifiers_;
 
++ (FMTHotKey *)hotKeyWithKeyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers {
+	FMTHotKey *hotKey = [[[self alloc] initWithKeyCode:keyCode modifiers:modifiers] autorelease];
+	return keyCode > 0 || (keyCode == 0 && hotKey.modifiers != 0) ? hotKey : nil;
+}
+
 - (id)initWithKeyCode:(NSInteger)keyCode modifiers:(NSUInteger)modifiers {
 	
 	if (![super init]) {
@@ -36,17 +41,17 @@
 
 	keyCode_ = keyCode;
 	
-	// TODO: assert that the code and modifiers make sense	
-	modifiers_ = modifiers;
+	// the others, like the numeric pad flag that comes with arrows, do not matter
+	modifiers_ = modifiers & (NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagShift | NSEventModifierFlagCommand);
 	
 	return self;
 }
 
 - (NSString *)description {
-	return FMTStr(@"code: %d modifiers: %@ (%ld)", keyCode_, FMTStringForCocoaModifiers(modifiers_), modifiers_);
+	return FMTStr(@"code: %ld modifiers: %@ (%lu)", keyCode_, FMTStringForCocoaModifiers(modifiers_), modifiers_);
 }
 
-- (BOOL)isEqualTo:(id)object {
+- (BOOL)isEqual:(id)object {
 
 	if ([object isKindOfClass:[self class]] == NO) {
 		return NO;
@@ -57,7 +62,9 @@
 			&& modifiers_ == [other modifiers]);
 }
 
-// TODO: add hash
+- (NSUInteger)hash {
+	return (NSUInteger)keyCode_ ^ modifiers_;
+}
 
 @end
 

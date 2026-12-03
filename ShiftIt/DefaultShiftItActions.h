@@ -53,6 +53,16 @@ const extern SimpleWindowGeometryChangeBlock shiftItThirdRight;
 
 @end
 
+// Moves the window horizontally by a percentage of the screen width, keeping its size
+@interface MoveShiftItAction : AbstractWindowGeometryShiftItAction {
+ @private
+    BOOL right_;
+}
+
+- (id) initWithMode:(BOOL)right;
+
+@end
+
 @interface ToggleZoomShiftItAction : NSObject<SIActionDelegate>
 @end
 

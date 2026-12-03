@@ -32,7 +32,7 @@ BOOL rectCloseTo(NSRect a, NSRect b) {
     CloseTo(a.size.width, b.size.width);
 }
 
-const SimpleWindowGeometryChangeBlock shiftItLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     double screenWidth = screenSize.width;
 
     NSRect leftHalf = NSMakeRect(0, 0, 0, 0);
@@ -41,9 +41,7 @@ const SimpleWindowGeometryChangeBlock shiftItLeft = ^AnchoredRect(NSRect windowR
     leftHalf.size.width = screenSize.width / 2.0;
     leftHalf.size.height = screenSize.height;
 
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    BOOL cycle = [defaults boolForKey: kMutipleActionsCycleWindowSizes];
-    if(!cycle) {
+    if (!preferences.cyclesWindowSizes) {
         return MakeAnchoredRect(leftHalf, kLeftDirection);
     }
 
@@ -63,7 +61,7 @@ const SimpleWindowGeometryChangeBlock shiftItLeft = ^AnchoredRect(NSRect windowR
     return MakeAnchoredRect(leftHalf, kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     double screenWidth = screenSize.width;
 
     NSRect rightHalf = NSMakeRect(0, 0, 0, 0);
@@ -72,9 +70,7 @@ const SimpleWindowGeometryChangeBlock shiftItRight = ^AnchoredRect(NSRect window
     rightHalf.size.width = screenSize.width / 2.0;
     rightHalf.size.height = screenSize.height;
 
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    BOOL cycle = [defaults boolForKey: kMutipleActionsCycleWindowSizes];
-    if(!cycle) {
+    if (!preferences.cyclesWindowSizes) {
         return MakeAnchoredRect(rightHalf, kRightDirection);
     }
 
@@ -96,7 +92,7 @@ const SimpleWindowGeometryChangeBlock shiftItRight = ^AnchoredRect(NSRect window
     return MakeAnchoredRect(rightHalf, kRightDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItTop = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItTop = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     double screenHeight = screenSize.height;
 
     NSRect topHalf = NSMakeRect(0, 0, 0, 0);
@@ -105,9 +101,7 @@ const SimpleWindowGeometryChangeBlock shiftItTop = ^AnchoredRect(NSRect windowRe
     topHalf.size.width = screenSize.width;
     topHalf.size.height = screenSize.height / 2;
 
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    BOOL cycle = [defaults boolForKey: kMutipleActionsCycleWindowSizes];
-    if(!cycle) {
+    if (!preferences.cyclesWindowSizes) {
         return MakeAnchoredRect(topHalf, kTopDirection);
     }
 
@@ -126,7 +120,7 @@ const SimpleWindowGeometryChangeBlock shiftItTop = ^AnchoredRect(NSRect windowRe
     return MakeAnchoredRect(topHalf, kTopDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItBottom = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItBottom = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     double screenHeight = screenSize.height;
 
     NSRect bottomHalf = NSMakeRect(0, 0, 0, 0);
@@ -135,9 +129,7 @@ const SimpleWindowGeometryChangeBlock shiftItBottom = ^AnchoredRect(NSRect windo
     bottomHalf.size.width = screenSize.width;
     bottomHalf.size.height = screenSize.height / 2;
 
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    BOOL cycle = [defaults boolForKey: kMutipleActionsCycleWindowSizes];
-    if(!cycle) {
+    if (!preferences.cyclesWindowSizes) {
         return MakeAnchoredRect(bottomHalf, kBottomDirection);
     }
 
@@ -157,7 +149,7 @@ const SimpleWindowGeometryChangeBlock shiftItBottom = ^AnchoredRect(NSRect windo
     return MakeAnchoredRect(bottomHalf, kBottomDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItTopLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItTopLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -169,7 +161,7 @@ const SimpleWindowGeometryChangeBlock shiftItTopLeft = ^AnchoredRect(NSRect wind
     return MakeAnchoredRect(r, kTopDirection | kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItTopRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItTopRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width / 2;
@@ -181,7 +173,7 @@ const SimpleWindowGeometryChangeBlock shiftItTopRight = ^AnchoredRect(NSRect win
     return MakeAnchoredRect(r, kTopDirection | kRightDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItBottomLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItBottomLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -193,7 +185,7 @@ const SimpleWindowGeometryChangeBlock shiftItBottomLeft = ^AnchoredRect(NSRect w
     return MakeAnchoredRect(r, kBottomDirection | kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItBottomRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItBottomRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width / 2;
@@ -205,7 +197,7 @@ const SimpleWindowGeometryChangeBlock shiftItBottomRight = ^AnchoredRect(NSRect 
     return MakeAnchoredRect(r, kBottomDirection | kRightDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItFullScreen = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItFullScreen = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -217,7 +209,7 @@ const SimpleWindowGeometryChangeBlock shiftItFullScreen = ^AnchoredRect(NSRect w
     return MakeAnchoredRect(r, 0);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = (screenSize.width / 2) - (windowRect.size.width / 2);
@@ -228,7 +220,7 @@ const SimpleWindowGeometryChangeBlock shiftItCenter = ^AnchoredRect(NSRect windo
     return MakeAnchoredRect(r, 0);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdTopLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdTopLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -240,7 +232,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdTopLeft = ^AnchoredRect(NSRect
     return MakeAnchoredRect(r, kTopDirection | kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdBottomLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdBottomLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -252,7 +244,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdBottomLeft = ^AnchoredRect(NSR
     return MakeAnchoredRect(r, kBottomDirection | kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdTopCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdTopCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
     
     r.origin.x = screenSize.width - ((screenSize.width / 3) * 2);
@@ -264,7 +256,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdTopCenter = ^AnchoredRect(NSRe
     return MakeAnchoredRect(r, kTopDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdBottomCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdBottomCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width - ((screenSize.width / 3) * 2);
@@ -276,7 +268,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdBottomCenter = ^AnchoredRect(N
     return MakeAnchoredRect(r, kBottomDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdTopRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdTopRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
     NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width - ((screenSize.width / 3) * 1);
@@ -288,7 +280,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdTopRight = ^AnchoredRect(NSRec
     return MakeAnchoredRect(r, kTopDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdBottomRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdBottomRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
        NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width - (screenSize.width / 3);
@@ -300,7 +292,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdBottomRight = ^AnchoredRect(NS
     return MakeAnchoredRect(r, kBottomDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdLeft = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
        NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = 0;
@@ -312,7 +304,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdLeft = ^AnchoredRect(NSRect wi
     return MakeAnchoredRect(r, kLeftDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdCenter = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
        NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width - ((screenSize.width / 3) * 2);
@@ -324,7 +316,7 @@ const SimpleWindowGeometryChangeBlock shiftItThirdCenter = ^AnchoredRect(NSRect 
     return MakeAnchoredRect(r, kTopDirection);
 };
 
-const SimpleWindowGeometryChangeBlock shiftItThirdRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize) {
+const SimpleWindowGeometryChangeBlock shiftItThirdRight = ^AnchoredRect(NSRect windowRect, NSSize screenSize, SIPreferences *preferences) {
        NSRect r = NSMakeRect(0, 0, 0, 0);
 
     r.origin.x = screenSize.width - (screenSize.width / 3);
@@ -350,46 +342,17 @@ const SimpleWindowGeometryChangeBlock shiftItThirdRight = ^AnchoredRect(NSRect w
 }
 
 - (AnchoredRect)shiftWindowRect:(NSRect)windowRect screenSize:(NSSize)screenSize withContext:(id<SIWindowContext>)windowContext {
-    double kw = 0;
-    double kh = 0;
+    SIPreferences *preferences = [windowContext preferences];
+    NSSize change = [preferences sizeChangeForWindowSize:windowRect.size screenSize:screenSize];
+    double kw = change.width;
+    double kh = change.height;
 
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-
-    // get the size delta settings - in pixels
-    NSInteger sizeDeltaType = [defaults integerForKey:kSizeDeltaTypePrefKey];
-    double coef = 0;
-    switch (sizeDeltaType) {
-        case kFixedSizeDeltaType:
-            kw = [defaults integerForKey:kFixedSizeWidthDeltaPrefKey];
-            kh = [defaults integerForKey:kFixedSizeHeightDeltaPrefKey];
-            break;
-        case kWindowSizeDeltaType:
-            coef = [defaults doubleForKey:kWindowSizeDeltaPrefKey] / 100;
-            kw = windowRect.size.width * coef;
-            kh = windowRect.size.height * coef;
-            break;
-        case kScreenSizeDeltaType:
-            coef = [defaults doubleForKey:kScreenSizeDeltaPrefKey] / 100;
-            kw = screenSize.width * coef;
-            kh = screenSize.height * coef;
-            break;
-        default:
-            break;
-    }
-
-    if (kw <= 0) {
-        FMTLogError(@"Invalid size for width delta: %f (type: %ld)", kw, sizeDeltaType);
+    if (kw <= 0 || kh <= 0) {
+        FMTLogError(@"Invalid size change: %@", SIZE_STR(change));
         return MakeAnchoredRect(windowRect, 0);
     }
 
-    if (kh <= 0) {
-        FMTLogError(@"Invalid size for height delta: %f (type: %ld)", kh, sizeDeltaType);
-        return MakeAnchoredRect(windowRect, 0);
-    }
-
-    Margins margins;
-
-    [windowContext getAnchorMargins:&margins];
+    Margins margins = preferences.margins;
 
     // target window rect
     NSRect r = windowRect;
@@ -471,6 +434,44 @@ const SimpleWindowGeometryChangeBlock shiftItThirdRight = ^AnchoredRect(NSRect w
     return MakeAnchoredRect(r, !directions);
 }
 
+
+@end
+
+@implementation MoveShiftItAction
+
+- (id)initWithMode:(BOOL)right {
+
+    if (![self init]) {
+        return nil;
+    }
+
+    right_ = right;
+
+    return self;
+}
+
+- (AnchoredRect)shiftWindowRect:(NSRect)windowRect screenSize:(NSSize)screenSize withContext:(id<SIWindowContext>)windowContext {
+    double distance = [[windowContext preferences] moveDistance];
+
+    if (distance <= 0) {
+        FMTLogError(@"Invalid move distance");
+        return MakeAnchoredRect(windowRect, 0);
+    }
+
+    CGFloat delta = round(screenSize.width * distance);
+    NSRect r = windowRect;
+
+    // Stop at the screen edge. A window that is already beyond the edge stays
+    // where it is, so that it never jumps opposite to the requested direction.
+    if (right_) {
+        CGFloat maxX = screenSize.width - r.size.width;
+        r.origin.x = MIN(r.origin.x + delta, MAX(r.origin.x, maxX));
+    } else {
+        r.origin.x = MAX(r.origin.x - delta, MIN(r.origin.x, 0));
+    }
+
+    return MakeAnchoredRect(r, 0);
+}
 
 @end
 

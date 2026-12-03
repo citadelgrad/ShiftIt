@@ -25,9 +25,10 @@
 @interface SIWindowManager : NSObject {
  @private
     NSArray *drivers_;
+    SIPreferences *preferences_;
 }
 
-- (id) initWithDrivers:(NSArray *)drivers;
+- (id) initWithDrivers:(NSArray *)drivers preferences:(SIPreferences *)preferences;
 - (BOOL) executeAction:(id<SIActionDelegate>)action error:(NSError **)error;
 
 @end

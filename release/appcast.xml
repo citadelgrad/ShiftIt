@@ -5,17 +5,17 @@
       <link>https://raw.githubusercontent.com/citadelgrad/ShiftIt/main/release/appcast.xml</link>
       <language>en</language>
       <item>
-         <title>ShiftIt version 2.1.0</title>
+         <title>ShiftIt version 2.2.0</title>
          <sparkle:releaseNotesLink>
-            https://raw.githubusercontent.com/citadelgrad/ShiftIt/main/release/release-notes-2.1.0.html
+            https://raw.githubusercontent.com/citadelgrad/ShiftIt/main/release/release-notes-2.2.0.html
          </sparkle:releaseNotesLink>
-         <pubDate>Fri, 10 Apr 2026 20:59:01 +0000</pubDate>
+         <pubDate>Thu, 03 Dec 2026 05:09:43 +0000</pubDate>
          <enclosure
-            url="https://github.com/citadelgrad/ShiftIt/releases/download/version-2.1.0/ShiftIt-2.1.0.zip"
-            sparkle:version="2.1.0"
-            length="1480980"
+            url="https://github.com/citadelgrad/ShiftIt/releases/download/version-2.2.0/ShiftIt-2.2.0.zip"
+            sparkle:version="2.2.0"
+            length="1470449"
             type="application/octet-stream"
-            sparkle:edSignature="k+9n5cVxEwaEFfMizsp+Lvohnc7EdrLKAF+CESkx6c21lS34Pwv0W04lfeojxMqcD25PpqCc6GyrT6mBKsP2Cg==" />
+            sparkle:edSignature="IJBvNiSeXxv7avji5mco9ntMhocZ/+4Yw4DP2a/SMb7Q2FSJcxpnoW3JqETotpfU4cp65ZLI04+zYzmWgZfiDw==" />
          <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
       </item>
    </channel>
